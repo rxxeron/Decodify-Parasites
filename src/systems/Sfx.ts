@@ -138,8 +138,82 @@ class Sfx {
       this.play([{ wave: 'square', from: f, ms: 160, gain: 0.14, delay: i * 90 }]),
     );
   }
+  /**
+   * A dramatic, synthesized "FAHHHH": a breathy "f" (filtered noise) that
+   * opens into a sliding "ahh" vowel (sawtooth through three formant filters).
+   */
   die(): void {
-    this.play([{ wave: 'square', from: 440, to: 55, ms: 600, gain: 0.25 }]);
+    if (this.muted) return;
+    const ctx = this.audio();
+    if (!ctx || !this.master) return;
+    try {
+      const t0 = ctx.currentTime;
+      const out = ctx.createGain();
+      out.gain.value = 1.6;
+      out.connect(this.master);
+
+      // "F": a short breath of high noise.
+      const fLen = Math.floor(ctx.sampleRate * 0.22);
+      const fBuf = ctx.createBuffer(1, fLen, ctx.sampleRate);
+      const fData = fBuf.getChannelData(0);
+      for (let i = 0; i < fLen; i++) fData[i] = Math.random() * 2 - 1;
+      const fSrc = ctx.createBufferSource();
+      fSrc.buffer = fBuf;
+      const fFilter = ctx.createBiquadFilter();
+      fFilter.type = 'bandpass';
+      fFilter.frequency.value = 5000;
+      fFilter.Q.value = 0.8;
+      const fGain = ctx.createGain();
+      fGain.gain.setValueAtTime(0.001, t0);
+      fGain.gain.exponentialRampToValueAtTime(0.5, t0 + 0.06);
+      fGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+      fSrc.connect(fFilter).connect(fGain).connect(out);
+      fSrc.start(t0);
+
+      // "AHHHH": a voice-like buzz that slides down in pitch, with vibrato.
+      const a0 = t0 + 0.14;
+      const dur = 1.25;
+      const voice = ctx.createOscillator();
+      voice.type = 'sawtooth';
+      voice.frequency.setValueAtTime(260, a0);
+      voice.frequency.exponentialRampToValueAtTime(230, a0 + 0.35);
+      voice.frequency.exponentialRampToValueAtTime(120, a0 + dur);
+      const vib = ctx.createOscillator();
+      vib.frequency.value = 5.5;
+      const vibDepth = ctx.createGain();
+      vibDepth.gain.setValueAtTime(0, a0);
+      vibDepth.gain.linearRampToValueAtTime(9, a0 + 0.5);
+      vib.connect(vibDepth).connect(voice.frequency);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.001, a0);
+      env.gain.exponentialRampToValueAtTime(0.9, a0 + 0.08);
+      env.gain.setValueAtTime(0.9, a0 + dur * 0.55);
+      env.gain.exponentialRampToValueAtTime(0.001, a0 + dur);
+      voice.connect(env);
+
+      // Formants of an open "a" vowel.
+      for (const [freq, q, gain] of [
+        [800, 6, 1],
+        [1150, 7, 0.6],
+        [2900, 9, 0.25],
+      ] as const) {
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = freq;
+        bp.Q.value = q;
+        const g = ctx.createGain();
+        g.gain.value = gain;
+        env.connect(bp).connect(g).connect(out);
+      }
+
+      voice.start(a0);
+      vib.start(a0);
+      voice.stop(a0 + dur + 0.05);
+      vib.stop(a0 + dur + 0.05);
+    } catch {
+      /* audio is optional */
+    }
   }
 }
 
