@@ -319,12 +319,19 @@ function drawWalker(ctx: Ctx): void {
   frame(32, 2, -1);
 }
 
+/**
+ * The Signal Thaw courier: a hooded parka with a fur rim, a trailing signal-
+ * green scarf and a glowing Thaw Lantern in the right hand.
+ * Same 8-frame layout as the starter hero (idle, run x4, jump, fall, hurt).
+ */
 function drawHero(ctx: Ctx): void {
-  const ink = '#241a12';
-  const body = '#f7a83c';
-  const bodyDark = '#d9842a';
-  const scarf = '#ef476f';
-  const shoe = '#2c2f3a';
+  const ink = '#1a2233';
+  const parka = '#2f6fb0';
+  const parkaDark = '#235283';
+  const fur = '#f1f5fb';
+  const face = '#ffd9b8';
+  const scarf = '#3fdca0';
+  const boot = '#3a2a22';
 
   const drawFrame = (index: number) => {
     const ox = index * HERO_FRAME_SIZE;
@@ -335,12 +342,12 @@ function drawHero(ctx: Ctx): void {
     const phase = isRun ? index - 1 : 0;
     const bob = isRun && phase % 2 === 1 ? 1 : 0;
     const hurt = index === 7;
+    const air = index === 5 || index === 6;
 
     let footA = 26;
     let footB = 26;
     let offA = -6;
     let offB = 2;
-
     if (isRun) {
       const swing = [0, 2, 0, -2][phase] ?? 0;
       const lift = [0, 1, 0, 1][phase] ?? 0;
@@ -349,85 +356,112 @@ function drawHero(ctx: Ctx): void {
       footA = 26 - lift;
       footB = 26 - (1 - lift);
     } else if (index === 5) {
-      // jump: feet tucked
       footA = 24;
       footB = 24;
       offA = -5;
       offB = 1;
-    } else if (index === 6) {
-      // fall: feet spread
+    } else if (index === 6 || hurt) {
       offA = -8;
       offB = 4;
-    } else if (hurt) {
-      footA = 25;
-      footB = 25;
-      offA = -8;
-      offB = 4;
+      footA = hurt ? 25 : 26;
+      footB = footA;
     }
 
-    // shoes
-    ctx.fillStyle = shoe;
+    // boots
+    ctx.fillStyle = boot;
     rounded(ctx, ox + 16 + offA, footA, 6, 4, 2);
     ctx.fill();
     rounded(ctx, ox + 16 + offB, footB, 6, 4, 2);
     ctx.fill();
 
-    // body
-    ctx.fillStyle = body;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
-    ctx.fill();
-    ctx.fillStyle = bodyDark;
-    rounded(ctx, ox + 8, 21 + bob, 16, 6, 5);
+    // scarf tail streaming behind (left side), longer while moving
+    ctx.fillStyle = scarf;
+    const tail = isRun || air ? 7 : 4;
+    const flap = isRun ? (phase % 2) * 2 : air ? -2 : 0;
+    ctx.beginPath();
+    ctx.moveTo(ox + 9, 17 + bob);
+    ctx.lineTo(ox + 9 - tail, 16 + bob + flap);
+    ctx.lineTo(ox + 9 - tail + 1, 20 + bob + flap);
+    ctx.lineTo(ox + 9, 21 + bob);
+    ctx.closePath();
     ctx.fill();
 
-    // scarf
+    // parka body
+    ctx.fillStyle = parka;
+    rounded(ctx, ox + 8, 6 + bob, 16, 21, 7);
+    ctx.fill();
+    ctx.fillStyle = parkaDark;
+    rounded(ctx, ox + 8, 21 + bob, 16, 6, 5);
+    ctx.fill();
+    // zipper
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(ox + 16, 21 + bob, 1, 5);
+
+    // hood: fur rim framing the face
+    ctx.fillStyle = fur;
+    rounded(ctx, ox + 9, 7 + bob, 14, 11, 5);
+    ctx.fill();
+    ctx.fillStyle = face;
+    rounded(ctx, ox + 11, 9 + bob, 10, 8, 4);
+    ctx.fill();
+
+    // scarf wrap
     ctx.fillStyle = scarf;
     rounded(ctx, ox + 8, 16 + bob, 16, 4, 2);
     ctx.fill();
-    ctx.fillRect(ox + 21, 18 + bob, 5, 3);
 
     // eyes
-    ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 13, 12.5 + bob, 2.9);
-    ctx.fill();
-    circle(ctx, ox + 20, 12.5 + bob, 2.9);
-    ctx.fill();
-
     if (hurt) {
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.4;
-      [13, 20].forEach((x) => {
+      ctx.lineWidth = 1.3;
+      [13.5, 18.5].forEach((x) => {
         ctx.beginPath();
-        ctx.moveTo(ox + x - 1.6, 11 + bob);
-        ctx.lineTo(ox + x + 1.6, 14.2 + bob);
-        ctx.moveTo(ox + x + 1.6, 11 + bob);
-        ctx.lineTo(ox + x - 1.6, 14.2 + bob);
+        ctx.moveTo(ox + x - 1.4, 11.2 + bob);
+        ctx.lineTo(ox + x + 1.4, 14 + bob);
+        ctx.moveTo(ox + x + 1.4, 11.2 + bob);
+        ctx.lineTo(ox + x - 1.4, 14 + bob);
         ctx.stroke();
       });
     } else {
       ctx.fillStyle = ink;
-      circle(ctx, ox + 14, 13.2 + bob, 1.3);
+      circle(ctx, ox + 14, 12.6 + bob, 1.4);
       ctx.fill();
-      circle(ctx, ox + 21, 13.2 + bob, 1.3);
+      circle(ctx, ox + 19, 12.6 + bob, 1.4);
       ctx.fill();
+      // rosy cheeks
+      ctx.fillStyle = 'rgba(239, 90, 110, 0.45)';
+      ctx.fillRect(ox + 12, 14 + bob, 2, 1);
+      ctx.fillRect(ox + 19, 14 + bob, 2, 1);
     }
 
-    // arms
-    ctx.fillStyle = body;
-    if (index === 5) {
-      rounded(ctx, ox + 5, 10 + bob, 4, 8, 2);
-      ctx.fill();
-    } else {
-      rounded(ctx, ox + 5, 15 + bob, 4, 7, 2);
-      ctx.fill();
-      rounded(ctx, ox + 23, 15 + bob, 4, 7, 2);
-      ctx.fill();
-    }
+    // left arm
+    ctx.fillStyle = parka;
+    if (index === 5) rounded(ctx, ox + 5, 10 + bob, 4, 8, 2);
+    else rounded(ctx, ox + 5, 15 + bob, 4, 7, 2);
+    ctx.fill();
+
+    // right arm + Thaw Lantern
+    const lx = ox + 26;
+    const ly = (index === 5 ? 14 : 21) + bob;
+    ctx.fillStyle = parka;
+    rounded(ctx, ox + 23, ly - 7, 4, 7, 2);
+    ctx.fill();
+    const glow = ctx.createRadialGradient(lx, ly + 2, 0, lx, ly + 2, 6);
+    glow.addColorStop(0, 'rgba(255, 210, 120, 0.9)');
+    glow.addColorStop(1, 'rgba(255, 170, 70, 0)');
+    ctx.fillStyle = glow;
+    circle(ctx, lx, ly + 2, 6);
+    ctx.fill();
+    ctx.fillStyle = '#5b4632';
+    ctx.fillRect(lx - 2, ly - 1, 4, 1);
+    ctx.fillStyle = hurt ? '#a0743a' : '#ffcf6b';
+    rounded(ctx, lx - 2, ly, 4, 5, 1);
+    ctx.fill();
 
     // outline
-    ctx.strokeStyle = 'rgba(36, 26, 18, 0.55)';
+    ctx.strokeStyle = 'rgba(26, 34, 51, 0.6)';
     ctx.lineWidth = 1;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
+    rounded(ctx, ox + 8, 6 + bob, 16, 21, 7);
     ctx.stroke();
 
     ctx.restore();

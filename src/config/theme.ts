@@ -49,6 +49,15 @@ export const THEMES: Record<ThemeName, Theme> = {
     ground: 'stone',
     snowfall: true,
   },
+  frostdusk: {
+    sky: 0x4a3a6b,
+    hillFar: 0x7d6a9c,
+    hillNear: 0x9a8bb8,
+    cloud: 0xf3c9d6,
+    accent: 0xffb38a,
+    ground: 'snow',
+    snowfall: true,
+  },
   aurora: {
     sky: 0x0d1530,
     hillFar: 0x1b2a4d,

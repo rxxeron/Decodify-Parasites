@@ -70,7 +70,7 @@ The HUD shows `📻 RADIO LIVE` when the lines came from the model and `📻 RAD
 ### Offline behaviour (judges: no setup needed)
 
 - Hand-written, context-aware fallback lines appear **immediately**. The model's reply only replaces them if it arrives and passes validation.
-- Every call has an **8 s deadline** (on top of the client's 25 s timeout) and never blocks the game loop.
+- Every call has a **15 s deadline** (on top of the client's 25 s timeout) and never blocks the game loop.
 - Model output is cleaned before use: name prefixes are stripped, lines are kept short, and at most 3 are kept.
 - After a failure, the radio **stops calling the gateway for 60 s**, so a dead server is never hammered.
 - With no `.env.local`, no gateway, or a production build, the game is fully playable and shows `RADIO CACHED`. This is covered by `tests/unit/radio.test.ts` (null replies, thrown errors, cooldown, cleaning).
