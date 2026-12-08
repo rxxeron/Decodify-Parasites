@@ -120,6 +120,7 @@ export class GameScene extends Phaser.Scene {
     this.shardTotal = (def.objects ?? []).filter((o) => o.type === 'shard').length;
     gameState.startLevel(def.id, Boolean(data.preserveCheckpoint));
     input.clearTransient();
+    sfx.startMusic('winter');
 
     this.physics.world.gravity.y = TUNING.gravity;
 
