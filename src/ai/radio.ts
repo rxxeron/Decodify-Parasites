@@ -159,9 +159,12 @@ Rephrase the fix as one encouraging line, max 16 words.`;
 
 /* --------------------------------------------------------------- calls */
 
-function withDeadline<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+/** Resolved by withDeadline when the deadline passes before the call settles. */
+const TIMED_OUT = Symbol('timed out');
+
+function withDeadline<T>(promise: Promise<T>, ms: number): Promise<T | null | typeof TIMED_OUT> {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), ms);
+    const timer = setTimeout(() => resolve(TIMED_OUT), ms);
     promise.then(
       (value) => {
         clearTimeout(timer);
@@ -193,11 +196,12 @@ async function tryLines(
 ): Promise<string[] | null> {
   if (radioOffline()) return null;
   const raw = await withDeadline(ask(prompt, { system: SYSTEM, temperature: 0.8, maxTokens }), deadlineMs);
-  const lines = sanitizeLines(raw);
+  // A short-deadline miss (shard reactions) only means the model was slow;
+  // it must not take the whole radio offline. Real failures still do.
+  if (raw === TIMED_OUT && deadlineMs < RADIO_TIMEOUT_MS) return null;
+  const lines = sanitizeLines(raw === TIMED_OUT ? null : raw);
   if (lines.length === 0) {
-    // A short-deadline miss (shard reactions) only means the model was slow;
-    // it must not take the whole radio offline.
-    if (deadlineMs >= RADIO_TIMEOUT_MS) offlineUntil = Date.now() + OFFLINE_COOLDOWN_MS;
+    offlineUntil = Date.now() + OFFLINE_COOLDOWN_MS;
     return null;
   }
   return lines;
