@@ -69,6 +69,8 @@ export interface Theme {
   snowfall?: boolean;
   /** Draw shimmering aurora bands in the sky. */
   aurora?: boolean;
+  /** Which procedural backdrop silhouettes to draw. Defaults to `hills`. */
+  backdrop?: 'hills' | 'pines' | 'dusk-pines' | 'cave' | 'tower';
 }
 
 /** Payloads for the global event bus. Add your own events here. */

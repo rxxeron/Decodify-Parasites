@@ -18,6 +18,9 @@ interface Card {
  * Level select. Shows every level in the world, greys out locked ones, and
  * starts the chosen level. Progression is read from the save file.
  */
+/** Dark outline for text drawn straight on the pale sky, so it stays readable. */
+const SKY_TEXT_STROKE = '#1b2430';
+
 export class LevelSelectScene extends Phaser.Scene {
   private cards: Card[] = [];
   private selected = 0;
@@ -46,6 +49,8 @@ export class LevelSelectScene extends Phaser.Scene {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#e6f0ff',
+        stroke: SKY_TEXT_STROKE,
+        strokeThickness: 4,
       })
       .setOrigin(0.5);
 
@@ -56,6 +61,8 @@ export class LevelSelectScene extends Phaser.Scene {
           fontFamily: GAME.MONO,
           fontSize: '14px',
           color: '#ffe9a8',
+          stroke: SKY_TEXT_STROKE,
+          strokeThickness: 4,
         })
         .setOrigin(0.5);
 
@@ -70,7 +77,13 @@ export class LevelSelectScene extends Phaser.Scene {
         GAME.WIDTH / 2,
         GAME.HEIGHT - 34,
         '← →  select        ENTER  play        1-9  quick play        U  unlock all        ESC  back',
-        { fontFamily: GAME.MONO, fontSize: '13px', color: '#dbe7ff' },
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '13px',
+          color: '#dbe7ff',
+          stroke: SKY_TEXT_STROKE,
+          strokeThickness: 4,
+        },
       )
       .setOrigin(0.5);
 
