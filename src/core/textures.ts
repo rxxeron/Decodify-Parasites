@@ -35,6 +35,7 @@ export const TEX = {
   wisp: 'frost-wisp',
   icicle: 'icicle',
   ring: 'lantern-ring',
+  ghost: 'sad-ghost',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -614,6 +615,64 @@ function drawIcicle(ctx: Ctx): void {
   ctx.stroke();
 }
 
+/** A gloomy little ghost: wavy hem, droopy brows, frown, a single tear. */
+function drawGhost(ctx: Ctx): void {
+  // Body: dome top, straight sides, wavy hem.
+  ctx.beginPath();
+  ctx.moveTo(4, 34);
+  ctx.lineTo(4, 16);
+  ctx.arc(16, 16, 12, Math.PI, 0);
+  ctx.lineTo(28, 34);
+  for (let i = 0; i < 4; i++) {
+    const x = 28 - i * 6;
+    ctx.quadraticCurveTo(x - 1.5, 39, x - 3, 35);
+    ctx.quadraticCurveTo(x - 4.5, 31, x - 6, 34);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(232, 244, 255, 0.92)';
+  ctx.fill();
+  ctx.strokeStyle = '#9fc4e8';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Soft shading on one side.
+  rounded(ctx, 21, 12, 5, 20, 2.5);
+  ctx.fillStyle = 'rgba(159, 196, 232, 0.35)';
+  ctx.fill();
+
+  // Droopy brows (high in the middle, sloping down outward).
+  ctx.strokeStyle = '#33415c';
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(8, 15);
+  ctx.lineTo(13, 12.5);
+  ctx.moveTo(24, 15);
+  ctx.lineTo(19, 12.5);
+  ctx.stroke();
+
+  // Half-closed eyes.
+  ctx.fillStyle = '#33415c';
+  rounded(ctx, 9, 16, 4, 3, 1.5);
+  ctx.fill();
+  rounded(ctx, 19, 16, 4, 3, 1.5);
+  ctx.fill();
+
+  // Tear.
+  ctx.fillStyle = '#6fc8ff';
+  ctx.beginPath();
+  ctx.moveTo(10.5, 20);
+  ctx.quadraticCurveTo(8.5, 24, 10.5, 25);
+  ctx.quadraticCurveTo(12.5, 24, 10.5, 20);
+  ctx.fill();
+
+  // Frown.
+  ctx.strokeStyle = '#33415c';
+  ctx.beginPath();
+  ctx.arc(16, 28, 4, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.stroke();
+}
+
 function drawRing(ctx: Ctx): void {
   ctx.clearRect(0, 0, 64, 64);
   const g = ctx.createRadialGradient(32, 32, 18, 32, 32, 31);
@@ -647,6 +706,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.wisp, 32, 32, drawWisp);
   makeCanvas(scene, TEX.icicle, 16, 32, drawIcicle);
   makeCanvas(scene, TEX.ring, 64, 64, drawRing);
+  makeCanvas(scene, TEX.ghost, 32, 40, drawGhost);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';
