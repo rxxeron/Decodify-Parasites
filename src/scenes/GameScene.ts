@@ -371,7 +371,9 @@ export class GameScene extends Phaser.Scene {
     void getOperatorLines(ctx).then(({ lines, source }) => {
       // The level was left or restarted while the model was thinking: this
       // reply belongs to an old run, so it must not touch the HUD status either.
-      if (gen !== this.radioGen || !this.scene.isActive()) return;
+      // A paused scene is still the current run; only a stopped one is stale.
+      const current = this.scene.isActive() || this.scene.isPaused();
+      if (gen !== this.radioGen || !current) return;
       radioState.source = source;
       bus.emit('radio:status', { source });
       if (source !== 'ai') return;
@@ -388,7 +390,10 @@ export class GameScene extends Phaser.Scene {
     const stuckAt = runStats.recordDeath(id, key);
     if (stuckAt === null) return;
 
+    const attempt = runStats.attemptId(id);
     void getStuckHint(id, this.levelDef.name, stuckAt, runStats.deaths(id)).then((hint) => {
+      // The level was completed (or abandoned) while the hint was in flight.
+      if (runStats.attemptId(id) !== attempt) return;
       if (this.scene.isActive() && !this.dying && this.levelDef.id === id) {
         this.announceHint(hint.text, hint.source);
       } else {
@@ -498,6 +503,7 @@ export class GameScene extends Phaser.Scene {
     const next = nextLevel(this.levelDef.id);
     if (next) save.unlock(next.id);
     runStats.clear(this.levelDef.id);
+    pendingHints.delete(this.levelDef.id);
 
     bus.emit('level:complete', {
       levelId: this.levelDef.id,

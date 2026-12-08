@@ -34,6 +34,14 @@ class RunStats {
     this.get(levelId);
   }
 
+  /**
+   * Identifies the current attempt at a level without creating one. It changes
+   * when the level is cleared, so late async results can tell they are stale.
+   */
+  attemptId(levelId: string): number | null {
+    return this.levels.get(levelId)?.startedAt ?? null;
+  }
+
   deaths(levelId: string): number {
     return this.get(levelId).deaths;
   }
