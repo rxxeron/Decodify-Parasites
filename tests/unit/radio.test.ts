@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fallbackHint,
   fallbackOperatorLines,
+  STORY_BEATS,
   getOperatorLines,
   getStuckHint,
   radioOffline,
@@ -117,5 +118,14 @@ describe('shard lines', () => {
   it('a failed shard call still starts the cooldown', async () => {
     expect(await getShardLine('L', 1, 3, async () => null)).toBeNull();
     expect(radioOffline()).toBe(true);
+  });
+});
+
+describe('story beats', () => {
+  it('every level line-up includes Vee\'s story beat for that level', () => {
+    const base = { levelName: 'X', theme: 'snow', deaths: 0, seconds: 10, shardTotal: 3 };
+    for (const [levelId, beat] of Object.entries(STORY_BEATS)) {
+      expect(fallbackOperatorLines({ ...base, levelId })).toContain(beat);
+    }
   });
 });
