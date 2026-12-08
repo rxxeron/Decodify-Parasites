@@ -11,9 +11,22 @@ import { FrostWisp } from '@/entities/enemies/FrostWisp';
 import type { IceBlock } from '@/entities/IceBlock';
 import { SignalShard } from '@/entities/SignalShard';
 import { sfx } from '@/systems/Sfx';
+import { runStats } from '@/systems/RunStats';
+import { Npc } from '@/entities/Npc';
+import {
+  OPERATOR_NAME,
+  fallbackOperatorLines,
+  getOperatorLines,
+  getStuckHint,
+  radioState,
+  type LinesSource,
+  type OperatorContext,
+} from '@/ai/radio';
+
+/** Hints that resolved while the scene was restarting, shown on next create. */
+const pendingHints = new Map<string, { text: string; source: LinesSource }>();
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
-import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
@@ -127,6 +140,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bindKeys();
+    this.startRadio();
 
     this.events.once('shutdown', () => {
       this.scene.stop(SCENES.HUD);
@@ -272,6 +286,7 @@ export class GameScene extends Phaser.Scene {
     sfx.hurt();
     this.burst(this.player.x, this.player.y, 0xff6b6b, 5);
     this.cameras.main.shake(90, 0.005);
+    this.recordDeath();
     if (!gameState.loseLife()) this.gameOver();
   }
 
@@ -286,6 +301,73 @@ export class GameScene extends Phaser.Scene {
       const ice = child as IceBlock;
       return !ice.melted && Math.abs(ice.x - px) < 16 && Math.abs(ice.y - py) < 16;
     });
+  }
+
+  /* ---------------------------------------------- Radio Operator (AI) */
+
+  /**
+   * Give the operator context-aware fallback lines immediately, then ask the
+   * model in the background. Nothing here ever blocks or throws.
+   */
+  private startRadio(): void {
+    runStats.begin(this.levelDef.id);
+
+    const pending = pendingHints.get(this.levelDef.id);
+    if (pending) {
+      pendingHints.delete(this.levelDef.id);
+      this.time.delayedCall(1300, () => this.announceHint(pending.text, pending.source));
+    }
+
+    const npcs = this.groups.npcs.getChildren() as Npc[];
+    const operator = npcs.find((n) => n.npcName === OPERATOR_NAME);
+    if (!operator) return;
+
+    const ctx: OperatorContext = {
+      levelId: this.levelDef.id,
+      levelName: this.levelDef.name,
+      theme: this.levelDef.theme ?? 'meadow',
+      deaths: runStats.deaths(this.levelDef.id),
+      seconds: runStats.seconds(this.levelDef.id),
+      shardTotal: this.shardTotal,
+      hint: this.levelDef.hint,
+    };
+    // Authored tutorial lines from the level JSON. On a fresh attempt they
+    // come first; on a retry the operator reacts first, then repeats them.
+    const spec = (this.levelDef.objects ?? []).find((o) => o.name === OPERATOR_NAME);
+    const authored = Array.isArray(spec?.lines) ? spec.lines.map(String) : [];
+    const compose = (reactive: string[]) =>
+      ctx.deaths === 0 ? [...authored, ...reactive] : [...reactive, ...authored];
+
+    operator.setLines(compose(fallbackOperatorLines(ctx)));
+    radioState.source = 'connecting';
+    bus.emit('radio:status', { source: 'connecting' });
+
+    void getOperatorLines(ctx).then(({ lines, source }) => {
+      radioState.source = source;
+      bus.emit('radio:status', { source });
+      if (operator.active && source === 'ai') operator.setLines(compose(lines));
+    });
+  }
+
+  /** Count a death and, if the player is stuck in one spot, fetch a hint. */
+  private recordDeath(): void {
+    const id = this.levelDef.id;
+    const tall = this.level.heightTiles > 20;
+    const key = Math.floor((tall ? this.player.y : this.player.x) / GAME.TILE_SIZE);
+    const stuckAt = runStats.recordDeath(id, key);
+    if (stuckAt === null) return;
+
+    void getStuckHint(id, this.levelDef.name, stuckAt, runStats.deaths(id)).then((hint) => {
+      if (this.scene.isActive() && !this.dying && this.levelDef.id === id) {
+        this.announceHint(hint.text, hint.source);
+      } else {
+        pendingHints.set(id, hint);
+      }
+    });
+  }
+
+  private announceHint(text: string, source: LinesSource): void {
+    bus.emit('toast', { text: `📻 ${OPERATOR_NAME}${source === 'ai' ? '' : ' (cached)'}: ${text}` });
   }
 
   /* ------------------------------------------------------ Thaw Lantern */
@@ -355,6 +437,7 @@ export class GameScene extends Phaser.Scene {
 
     this.player.kill();
     sfx.die();
+    this.recordDeath();
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
@@ -383,6 +466,7 @@ export class GameScene extends Phaser.Scene {
 
     const next = nextLevel(this.levelDef.id);
     if (next) save.unlock(next.id);
+    runStats.clear(this.levelDef.id);
 
     bus.emit('level:complete', {
       levelId: this.levelDef.id,

@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  fallbackHint,
+  fallbackOperatorLines,
+  getOperatorLines,
+  getStuckHint,
+  radioOffline,
+  resetRadio,
+  sanitizeLines,
+  type OperatorContext,
+} from '@/ai/radio';
+
+const ctx: OperatorContext = {
+  levelId: '2-1',
+  levelName: 'Frozen Creek',
+  theme: 'snow',
+  deaths: 0,
+  seconds: 10,
+  shardTotal: 3,
+};
+
+beforeEach(() => resetRadio());
+
+describe('Radio Operator offline fallback', () => {
+  it('reacts to deaths without a network', () => {
+    expect(fallbackOperatorLines(ctx)[0]).toContain('Frozen Creek');
+    expect(fallbackOperatorLines({ ...ctx, deaths: 4 })[0]).toContain('4 drops');
+    expect(fallbackOperatorLines(ctx).length).toBeLessThanOrEqual(3);
+  });
+
+  it('falls back when the model returns null (gateway offline)', async () => {
+    const ask = vi.fn().mockResolvedValue(null);
+    const reply = await getOperatorLines(ctx, ask);
+    expect(reply.source).toBe('offline');
+    expect(reply.lines).toEqual(fallbackOperatorLines(ctx));
+  });
+
+  it('falls back when the model throws', async () => {
+    const ask = vi.fn().mockRejectedValue(new Error('network down'));
+    const reply = await getOperatorLines(ctx, ask);
+    expect(reply.source).toBe('offline');
+  });
+
+  it('stops calling a dead gateway for a cool-down', async () => {
+    const ask = vi.fn().mockResolvedValue(null);
+    await getOperatorLines(ctx, ask);
+    expect(radioOffline()).toBe(true);
+    await getOperatorLines(ctx, ask);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses sanitised AI lines when the model answers', async () => {
+    const ask = vi.fn().mockResolvedValue(['"Operator Vee: Hello courier"', 'Mind the ice.', 'x', 'Go.', 'Extra']);
+    const reply = await getOperatorLines(ctx, ask);
+    expect(reply.source).toBe('ai');
+    expect(reply.lines[0]).toBe('Hello courier');
+    expect(reply.lines.length).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('adaptive hints', () => {
+  it('picks the hint for where the player keeps dying', () => {
+    expect(fallbackHint('2-1', 2)).toMatch(/ice gate/);
+    expect(fallbackHint('2-1', 30)).toMatch(/bridge/);
+    expect(fallbackHint('unknown', 5)).toMatch(/Timing/);
+  });
+
+  it('returns the cached hint offline', async () => {
+    const hint = await getStuckHint('2-2', 'Icicle Hollow', 46, 3, vi.fn().mockResolvedValue(null));
+    expect(hint.source).toBe('offline');
+    expect(hint.text).toMatch(/bridge/);
+  });
+});
+
+describe('sanitizeLines', () => {
+  it('trims long and empty lines', () => {
+    const long = 'a'.repeat(200);
+    const out = sanitizeLines([long, '', '  ']);
+    expect(out).toHaveLength(1);
+    expect(out[0].length).toBeLessThanOrEqual(90);
+    expect(sanitizeLines(null)).toEqual([]);
+  });
+});
