@@ -14,7 +14,7 @@
     "I": "ice"
   },
   "hint": "Press E to pulse the Thaw Lantern and melt the ice gate.",
-  "signal": "THE TOWER STILL HEARS YOU",
+  "signal": "VEE THE STORM IS COMING IN FAST",
   "map": [
     "................................................................................",
     "................................................................................",
@@ -41,10 +41,10 @@
       "y": 14,
       "name": "Operator Vee",
       "lines": [
-        "Courier! The tower's signal froze solid overnight.",
+        "Courier! That's Juno's tower, frozen solid.",
         "Press E to pulse your Thaw Lantern. It melts ice nearby.",
         "Melted ice refreezes after a few seconds. Mind the flicker.",
-        "Find the 3 green Signal Shards. Each one thaws a word."
+        "Find the 3 green Signal Shards. Each one thaws a word of his broadcast."
       ]
     },
     {

@@ -56,9 +56,19 @@ export const radioState: { source: LinesSource | 'connecting' } = { source: 'con
 
 export const OPERATOR_NAME = 'Operator Vee';
 
-const SYSTEM = `You are Operator Vee, a warm, wry radio operator in the winter game Decodify.
-A courier melts ice with a Thaw Lantern and collects Signal Shards on the way to a frozen tower.
-Reply only with short radio lines. No emojis, no quotes, never mention AI.`;
+const SYSTEM = `You are Operator Vee, radio operator in the winter game Decodify.
+Your younger brother Juno ran the frozen broadcast tower and went silent the night the signal froze.
+A courier is climbing to the tower; each Signal Shard thaws a word of Juno's last broadcast.
+You are warm and wry, but worried for him. Short radio lines only. No emojis, no quotes, never mention AI.`;
+
+/** Vee's story beat for each level: her worry for Juno grows as the courier climbs. */
+export const STORY_BEATS: Record<string, string> = {
+  '1-1': 'Juno ran the tower radio. He went quiet the night it froze.',
+  '1-2': 'If his last broadcast is up there, I need to hear it.',
+  '2-1': 'The shards are his voice, courier. Every one is a word.',
+  '2-2': 'I heard him in the static just now. Keep going. Please.',
+  '2-3': "Top of the tower. Whatever he said, I'm ready.",
+};
 
 /* ------------------------------------------------------------- fallbacks */
 
@@ -79,6 +89,9 @@ export function fallbackOperatorLines(ctx: OperatorContext): string[] {
   } else {
     lines.push(`${ctx.deaths} tries. Stubborn. I like stubborn.`);
   }
+
+  const beat = STORY_BEATS[ctx.levelId];
+  if (beat) lines.push(beat);
 
   if (ctx.shardTotal > 0) {
     lines.push(`${ctx.shardTotal} shards hide here. Each one thaws a word.`);
