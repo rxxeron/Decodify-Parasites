@@ -6,10 +6,12 @@ import { createBackground, createWeather } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
+import type { Checkpoint } from '@/entities/Checkpoint';
 import type { Coin } from '@/entities/Coin';
 import { FrostWisp } from '@/entities/enemies/FrostWisp';
 import type { IceBlock } from '@/entities/IceBlock';
 import { SignalShard } from '@/entities/SignalShard';
+import { GENERATED_LEVEL_ID, generatedState } from '@/ai/generator';
 import { sfx } from '@/systems/Sfx';
 import { runStats } from '@/systems/RunStats';
 import { Npc } from '@/entities/Npc';
@@ -58,10 +60,12 @@ export interface WorldGroups {
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
   ice: Phaser.Physics.Arcade.StaticGroup;
+  checkpoints: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
   levelId?: string;
+  preserveCheckpoint?: boolean;
 }
 
 /**
@@ -92,6 +96,8 @@ export class GameScene extends Phaser.Scene {
   private radioGen = 0;
   /** Set on completion: was this the first time the level was cleared? */
   private firstClear = false;
+  /** Elapsed active gameplay time on this level attempt, in ms (speedrun timer). */
+  private elapsedMs = 0;
 
   constructor() {
     super(SCENES.GAME);
@@ -108,11 +114,13 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.elapsedMs = 0;
     this.platformPrev.clear();
     this.lanternReadyAt = 0;
     this.shardTotal = (def.objects ?? []).filter((o) => o.type === 'shard').length;
-    gameState.startLevel(def.id);
+    gameState.startLevel(def.id, Boolean(data.preserveCheckpoint));
     input.clearTransient();
+    sfx.startMusic('winter');
 
     this.physics.world.gravity.y = TUNING.gravity;
 
@@ -128,12 +136,30 @@ export class GameScene extends Phaser.Scene {
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
       ice: this.physics.add.staticGroup(),
+      checkpoints: this.physics.add.staticGroup(),
     };
 
     this.level = new LevelManager(this, def);
     this.level.build();
 
-    const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    // Restore active checkpoint state (respawn point + already-found shards).
+    const activeCp =
+      gameState.checkpoint && gameState.checkpoint.levelId === def.id ? gameState.checkpoint : null;
+    if (activeCp) {
+      for (const child of this.groups.checkpoints.getChildren()) {
+        const cp = child as Checkpoint;
+        if (cp.tileX === activeCp.tileX && cp.tileY === activeCp.tileY) cp.activate(true);
+      }
+      for (const child of [...this.groups.coins.getChildren()]) {
+        if (!(child instanceof SignalShard)) continue;
+        const key = `${Math.round(child.x)},${Math.round(child.y)}`;
+        if (gameState.collectedShardKeys.has(key)) child.destroy();
+      }
+    }
+
+    const spawn = activeCp
+      ? this.level.tileToWorld(activeCp.tileX, activeCp.tileY - 1)
+      : this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
 
     this.setupCamera();
@@ -151,6 +177,9 @@ export class GameScene extends Phaser.Scene {
       coins: gameState.coins,
       score: gameState.score,
     });
+    if (gameState.levelShards > 0) {
+      bus.emit('shards:changed', { shards: gameState.levelShards, total: this.shardTotal });
+    }
 
     this.bindKeys();
     this.startRadio();
@@ -170,8 +199,19 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    this.elapsedMs += Math.min(delta, 100);
     this.player.update(time, delta);
     this.carryRiders();
+    // Keep the courier inside the horizontal level bounds so open edges never drop into the void.
+    const minX = 10;
+    const maxX = Math.max(minX, this.level.widthPx - 10);
+    if (this.player.x < minX) {
+      this.player.x = minX;
+      if (this.player.body.velocity.x < 0) this.player.body.setVelocityX(0);
+    } else if (this.player.x > maxX) {
+      this.player.x = maxX;
+      if (this.player.body.velocity.x > 0) this.player.body.setVelocityX(0);
+    }
     if (input.consumeLantern()) this.pulseLantern(time);
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
@@ -222,6 +262,10 @@ export class GameScene extends Phaser.Scene {
       (object as Npc).talk(this.time.now);
     });
 
+    this.physics.add.overlap(this.player, this.groups.checkpoints, (_p, object) => {
+      this.handleCheckpoint(object as Checkpoint);
+    });
+
     if (this.level.goal) {
       this.physics.add.overlap(this.player, this.level.goal, () => {
         this.completeLevel();
@@ -230,16 +274,24 @@ export class GameScene extends Phaser.Scene {
   }
 
   private bindKeys(): void {
-    this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
-    this.input.keyboard?.on('keydown-P', () => this.pauseGame());
-    this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished && !this.dying) this.scene.restart({ levelId: this.levelDef.id });
+    this.input.keyboard?.on('keydown-ESC', (e: KeyboardEvent) => {
+      if (!e.repeat) this.pauseGame();
     });
-    this.input.keyboard?.on('keydown-M', () => {
+    this.input.keyboard?.on('keydown-P', (e: KeyboardEvent) => {
+      if (!e.repeat) this.pauseGame();
+    });
+    this.input.keyboard?.on('keydown-R', (e: KeyboardEvent) => {
+      if (e.repeat || this.finished || this.dying) return;
+      gameState.clearCheckpoint();
+      this.scene.restart({ levelId: this.levelDef.id });
+    });
+    this.input.keyboard?.on('keydown-M', (e: KeyboardEvent) => {
+      if (e.repeat) return;
       sfx.muted = !sfx.muted;
       bus.emit('toast', { text: sfx.muted ? 'Sound off (M)' : 'Sound on (M)' });
     });
-    this.input.keyboard?.on('keydown-BACKTICK', () => {
+    this.input.keyboard?.on('keydown-BACKTICK', (e: KeyboardEvent) => {
+      if (e.repeat) return;
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
     });
@@ -250,7 +302,8 @@ export class GameScene extends Phaser.Scene {
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
     if (coin instanceof SignalShard) {
-      gameState.addShard(this.shardTotal);
+      const key = `${Math.round(coin.x)},${Math.round(coin.y)}`;
+      gameState.addShard(this.shardTotal, key);
       sfx.shard();
       this.burst(coin.x, coin.y, 0x7cffc4, 14);
       this.cameras.main.flash(90, 160, 255, 220);
@@ -263,6 +316,14 @@ export class GameScene extends Phaser.Scene {
     gameState.addCoin();
     sfx.coin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
+  }
+
+  private handleCheckpoint(cp: Checkpoint): void {
+    if (!cp.activate()) return;
+    gameState.setCheckpoint(this.levelDef.id, cp.tileX, cp.tileY);
+    sfx.checkpoint();
+    this.burst(cp.x, cp.y - 32, 0xffe680, 12);
+    bus.emit('toast', { text: 'Signal Relay thawed — checkpoint saved!' });
   }
 
   private handleEnemy(enemy: Enemy): void {
@@ -478,6 +539,14 @@ export class GameScene extends Phaser.Scene {
       gameState.addScore(child.points);
       this.burst(child.x, child.y, 0xffc46b, 10);
     }
+
+    for (const child of this.groups.checkpoints.getChildren()) {
+      const cp = child as Checkpoint;
+      if (cp.activated) continue;
+      if (Phaser.Math.Distance.Between(x, y, cp.x, cp.y - 24) <= LANTERN.radius) {
+        this.handleCheckpoint(cp);
+      }
+    }
   }
 
   /** A few frames of freeze-frame on impacts: cheap, but sells the hit. */
@@ -510,7 +579,7 @@ export class GameScene extends Phaser.Scene {
     this.spawnGhost(this.player.x, this.player.y);
 
     this.time.delayedCall(GHOST_RISE_MS, () => {
-      if (alive) this.scene.restart({ levelId: this.levelDef.id });
+      if (alive) this.scene.restart({ levelId: this.levelDef.id, preserveCheckpoint: true });
       else this.gameOver();
     });
   }
@@ -559,11 +628,17 @@ export class GameScene extends Phaser.Scene {
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
 
+    const timeMs = Math.round(this.elapsedMs);
     this.firstClear = !save.bestFor(this.levelDef.id);
-    save.recordBest(this.levelDef.id, {
-      coins: gameState.levelCoins,
-      score: gameState.score,
-    });
+    if (this.levelDef.id !== GENERATED_LEVEL_ID) {
+      save.recordBest(this.levelDef.id, {
+        coins: gameState.levelCoins,
+        score: gameState.score,
+        ...(this.shardTotal > 0 ? { shards: gameState.levelShards, shardTotal: this.shardTotal } : {}),
+        timeMs,
+      });
+    }
+    gameState.clearCheckpoint();
 
     const next = nextLevel(this.levelDef.id);
     if (next) save.unlock(next.id);
@@ -595,8 +670,11 @@ export class GameScene extends Phaser.Scene {
       score: gameState.score,
       lives: outcome === 'gameover' ? 0 : gameState.lives,
       shards: gameState.levelShards,
-      firstClear: outcome === 'complete' && this.firstClear,
+      firstClear: outcome === 'complete' && this.firstClear && this.levelDef.id !== GENERATED_LEVEL_ID,
       shardTotal: this.shardTotal,
+      timeMs: Math.round(this.elapsedMs),
+      generatedSource:
+        this.levelDef.id === GENERATED_LEVEL_ID ? (generatedState.source ?? undefined) : undefined,
     };
 
     this.scene.stop(SCENES.HUD);

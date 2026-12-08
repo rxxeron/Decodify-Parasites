@@ -76,4 +76,19 @@ describe('SaveManager', () => {
     expect(second.isUnlocked('1-2')).toBe(true);
     expect(second.isUnlocked('1-3')).toBe(true);
   });
+
+  it('tracks best shards (max) and fastest clear time (min)', () => {
+    const save = new SaveManager(memoryStorage());
+    save.recordBest('2-1', { coins: 5, score: 400, shards: 1, shardTotal: 3, timeMs: 42_500 });
+    save.recordBest('2-1', { coins: 3, score: 300, shards: 3, shardTotal: 3, timeMs: 31_200 });
+    save.recordBest('2-1', { coins: 4, score: 350, shards: 2, shardTotal: 3, timeMs: 55_000 });
+
+    expect(save.bestFor('2-1')).toEqual({
+      coins: 5,
+      score: 400,
+      shards: 3,
+      shardTotal: 3,
+      timeMs: 31_200,
+    });
+  });
 });

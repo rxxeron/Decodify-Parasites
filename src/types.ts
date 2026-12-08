@@ -107,6 +107,10 @@ export interface RunResult {
   /** Signal Shards found in this level, out of `shardTotal`. */
   shards?: number;
   shardTotal?: number;
+  /** Completion time for this level, in ms. */
+  timeMs?: number;
   /** True the first time this level is cleared (its chapter badge was just earned). */
   firstClear?: boolean;
+  /** Set for generated bonus stages: whether the layout came from AI or offline fallback. */
+  generatedSource?: 'ai' | 'offline';
 }
