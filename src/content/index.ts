@@ -47,6 +47,18 @@ registerEntity('npc.keeper', (scene, spec) => {
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
 
+import { FrostWisp } from '@/entities/enemies/FrostWisp';
+import { Icicle } from '@/entities/Icicle';
+import { SignalShard } from '@/entities/SignalShard';
+
+/** Signal Thaw cast: see README "Custom mechanics". */
+registerEntity('shard', (scene, spec) => new SignalShard(scene, spec.x, spec.y));
+registerEntity(
+  'enemy.wisp',
+  (scene, spec) => new FrostWisp(scene, spec.x, spec.y, Number(spec.range ?? 3)),
+);
+registerEntity('hazard.icicle', (scene, spec) => new Icicle(scene, spec.x, spec.y));
+
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).
 // TODO(workshop): register your collectible here (challenge 6).

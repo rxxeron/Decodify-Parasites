@@ -10,13 +10,16 @@ const LEFT_KEYS = ['ArrowLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
+/** Thaw Lantern pulse. */
+const LANTERN_KEYS = ['KeyE', 'KeyX', 'KeyJ'];
 
-const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS]);
+const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS, ...LANTERN_KEYS]);
 
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
-  private touch = { left: false, right: false, jump: false };
+  private lanternQueued = false;
+  private touch = { left: false, right: false, jump: false, lantern: false };
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -31,6 +34,7 @@ class InputManager {
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
+      if (LANTERN_KEYS.includes(event.code)) this.lanternQueued = true;
     }
   };
 
@@ -43,7 +47,7 @@ class InputManager {
 
   private onBlur = (): void => {
     this.held.clear();
-    this.touch.left = this.touch.right = this.touch.jump = false;
+    this.touch.left = this.touch.right = this.touch.jump = this.touch.lantern = false;
   };
 
   get left(): boolean {
@@ -73,15 +77,24 @@ class InputManager {
     return true;
   }
 
+  /** Returns true exactly once per Thaw Lantern press. */
+  consumeLantern(): boolean {
+    if (!this.lanternQueued) return false;
+    this.lanternQueued = false;
+    return true;
+  }
+
   /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
+  setTouch(action: 'left' | 'right' | 'jump' | 'lantern', down: boolean): void {
     this.touch[action] = down;
     if (action === 'jump' && down) this.jumpQueued = true;
+    if (action === 'lantern' && down) this.lanternQueued = true;
   }
 
   /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
     this.jumpQueued = false;
+    this.lanternQueued = false;
   }
 
   destroy(): void {

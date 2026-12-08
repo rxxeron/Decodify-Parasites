@@ -6,7 +6,7 @@
  */
 
 /** The kinds of tile the level loader understands. */
-export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring';
+export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring' | 'ice';
 
 /** A point in **tile** units (fractional values are allowed). */
 export interface TilePoint {
@@ -47,9 +47,14 @@ export interface LevelDef {
   objects?: SpawnSpec[];
   /** Short line shown when the level starts. */
   hint?: string;
+  /**
+   * The fragment of the frozen transmission hidden in this level. One word is
+   * decoded per Signal Shard collected (see ResultScene).
+   */
+  signal?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'snow' | 'frostcave' | 'aurora';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -58,6 +63,12 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
+  /** Which top-of-ground texture solid tiles use. Defaults to `grass`. */
+  ground?: 'grass' | 'snow' | 'stone';
+  /** Drift snowflakes across the screen. */
+  snowfall?: boolean;
+  /** Draw shimmering aurora bands in the sky. */
+  aurora?: boolean;
 }
 
 /** Payloads for the global event bus. Add your own events here. */
@@ -76,6 +87,9 @@ export interface GameEvents {
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
+  'shards:changed': { shards: number; total: number };
+  'lantern:used': { cooldownMs: number };
+  'player:chilled': { ms: number };
   'tuning:changed': { key: string; value: number };
 }
 
@@ -86,4 +100,7 @@ export interface RunResult {
   coins: number;
   score: number;
   lives: number;
+  /** Signal Shards found in this level, out of `shardTotal`. */
+  shards?: number;
+  shardTotal?: number;
 }

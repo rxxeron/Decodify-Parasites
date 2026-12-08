@@ -2,11 +2,15 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
-import { createBackground } from '@/core/background';
+import { createBackground, createWeather } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
+import { FrostWisp } from '@/entities/enemies/FrostWisp';
+import type { IceBlock } from '@/entities/IceBlock';
+import { SignalShard } from '@/entities/SignalShard';
+import { sfx } from '@/systems/Sfx';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
@@ -20,6 +24,13 @@ import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
 
+/** Thaw Lantern tuning. */
+export const LANTERN = {
+  /** Pulse radius in px (about three tiles). */
+  radius: 100,
+  cooldownMs: 1100,
+};
+
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
   enemies: Phaser.Physics.Arcade.Group;
@@ -27,6 +38,7 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  ice: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -51,6 +63,9 @@ export class GameScene extends Phaser.Scene {
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
+  /** Thaw Lantern: next time a pulse is allowed. */
+  private lanternReadyAt = 0;
+  shardTotal = 0;
 
   constructor() {
     super(SCENES.GAME);
@@ -68,6 +83,8 @@ export class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dying = false;
     this.platformPrev.clear();
+    this.lanternReadyAt = 0;
+    this.shardTotal = (def.objects ?? []).filter((o) => o.type === 'shard').length;
     gameState.startLevel(def.id);
     input.clearTransient();
 
@@ -75,6 +92,7 @@ export class GameScene extends Phaser.Scene {
 
     const theme = resolveTheme(def.theme);
     createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
+    createWeather(this, theme);
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
@@ -83,6 +101,7 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      ice: this.physics.add.staticGroup(),
     };
 
     this.level = new LevelManager(this, def);
@@ -126,6 +145,7 @@ export class GameScene extends Phaser.Scene {
 
     this.player.update(time, delta);
     this.carryRiders();
+    if (input.consumeLantern()) this.pulseLantern(time);
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -144,9 +164,14 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
+    this.physics.add.collider(this.player, this.groups.ice);
+    this.physics.add.collider(this.groups.enemies, this.groups.ice, undefined, (enemy) => {
+      return !(enemy instanceof FrostWisp);
+    });
 
-    this.physics.add.collider(this.groups.enemies, this.level.solids);
-    this.physics.add.collider(this.groups.enemies, this.level.oneways);
+    const notWisp = (enemy: unknown) => !(enemy instanceof FrostWisp);
+    this.physics.add.collider(this.groups.enemies, this.level.solids, undefined, notWisp);
+    this.physics.add.collider(this.groups.enemies, this.level.oneways, undefined, notWisp);
     this.physics.add.collider(this.groups.enemies, this.groups.platforms);
     this.physics.add.collider(this.groups.enemies, this.groups.enemies);
 
@@ -193,7 +218,18 @@ export class GameScene extends Phaser.Scene {
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
+    if (coin instanceof SignalShard) {
+      gameState.addShard(this.shardTotal);
+      sfx.shard();
+      this.burst(coin.x, coin.y, 0x7cffc4, 14);
+      this.cameras.main.flash(90, 160, 255, 220);
+      bus.emit('toast', {
+        text: `Signal Shard ${gameState.levelShards}/${this.shardTotal}: a word thaws...`,
+      });
+      return;
+    }
     gameState.addCoin();
+    sfx.coin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
@@ -201,20 +237,104 @@ export class GameScene extends Phaser.Scene {
     if (!enemy.alive) return;
 
     const player = this.player;
+
+    // Frost Wisps cannot be stomped: they chill instead of hurting.
+    if (enemy instanceof FrostWisp) {
+      if (player.isChilled(this.time.now)) return;
+      player.chill(this.time.now, 1600);
+      enemy.recoil(this.time.now);
+      sfx.chill();
+      this.burst(player.x, player.y, 0x9fd8ff, 10);
+      bus.emit('player:chilled', { ms: 1600 });
+      return;
+    }
+
     const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
 
     if (stomping) {
       enemy.kill();
       player.bounce();
       gameState.addScore(enemy.points);
+      sfx.stomp();
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
       this.cameras.main.shake(70, 0.0035);
+      this.hitstop(45);
       return;
     }
 
-    if (!player.hurt(enemy.x, this.time.now)) return;
-    this.burst(player.x, player.y, 0xff6b6b, 5);
+    this.damagePlayer(enemy.x);
+  }
+
+  /** Hurt the player from a source at `fromX`. Shared by enemies and icicles. */
+  damagePlayer(fromX: number): void {
+    if (this.finished || this.dying) return;
+    if (!this.player.hurt(fromX, this.time.now)) return;
+    sfx.hurt();
+    this.burst(this.player.x, this.player.y, 0xff6b6b, 5);
+    this.cameras.main.shake(90, 0.005);
     if (!gameState.loseLife()) this.gameOver();
+  }
+
+  /** Public particle helper for entities. */
+  burstAt(x: number, y: number, tint: number, quantity: number): void {
+    this.burst(x, y, tint, quantity);
+  }
+
+  /** Is there a solid (unmelted) ice block at this world position? */
+  isIceAt(px: number, py: number): boolean {
+    return this.groups.ice.getChildren().some((child) => {
+      const ice = child as IceBlock;
+      return !ice.melted && Math.abs(ice.x - px) < 16 && Math.abs(ice.y - py) < 16;
+    });
+  }
+
+  /* ------------------------------------------------------ Thaw Lantern */
+
+  /**
+   * The signature mechanic: a pulse of heat around the hero. Melts every ice
+   * block in range (they refreeze later) and dispels Frost Wisps.
+   */
+  private pulseLantern(time: number): void {
+    if (time < this.lanternReadyAt) return;
+    this.lanternReadyAt = time + LANTERN.cooldownMs;
+    bus.emit('lantern:used', { cooldownMs: LANTERN.cooldownMs });
+    sfx.lantern();
+
+    const { x, y } = this.player;
+    const ring = this.add.image(x, y, TEX.ring).setDepth(DEPTH.effects).setScale(0.3);
+    this.tweens.add({
+      targets: ring,
+      scale: (LANTERN.radius * 2) / 64,
+      alpha: { from: 1, to: 0 },
+      duration: 340,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ring.destroy(),
+    });
+
+    let melted = 0;
+    for (const child of this.groups.ice.getChildren()) {
+      const ice = child as IceBlock;
+      if (Phaser.Math.Distance.Between(x, y, ice.x, ice.y) > LANTERN.radius) continue;
+      if (ice.melt(time)) {
+        melted++;
+        this.burst(ice.x, ice.y, 0xbfefff, 4);
+      }
+    }
+    if (melted > 0) sfx.melt();
+
+    for (const child of [...this.groups.enemies.getChildren()]) {
+      if (!(child instanceof FrostWisp) || !child.alive) continue;
+      if (Phaser.Math.Distance.Between(x, y, child.x, child.y) > LANTERN.radius + 16) continue;
+      child.kill();
+      gameState.addScore(child.points);
+      this.burst(child.x, child.y, 0xffc46b, 10);
+    }
+  }
+
+  /** A few frames of freeze-frame on impacts: cheap, but sells the hit. */
+  private hitstop(ms: number): void {
+    this.physics.world.pause();
+    this.time.delayedCall(ms, () => this.physics.world.resume());
   }
 
   private handleSpring(spring: Spring): void {
@@ -223,6 +343,7 @@ export class GameScene extends Phaser.Scene {
     if (player.body.velocity.y < -50 || !spring.canTrigger()) return;
     spring.trigger();
     player.springBounce();
+    sfx.spring();
     this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
   }
 
@@ -233,6 +354,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
+    sfx.die();
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
@@ -269,6 +391,7 @@ export class GameScene extends Phaser.Scene {
       lives: gameState.lives,
     });
 
+    sfx.win();
     this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
     this.cameras.main.flash(180, 255, 255, 255);
 
@@ -285,6 +408,8 @@ export class GameScene extends Phaser.Scene {
       coins: gameState.coins,
       score: gameState.score,
       lives: outcome === 'gameover' ? 0 : gameState.lives,
+      shards: gameState.levelShards,
+      shardTotal: this.shardTotal,
     };
 
     this.scene.stop(SCENES.HUD);

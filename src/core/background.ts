@@ -46,3 +46,44 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
     clouds.fillEllipse(x + 50, y - 12, 100, 30);
   }
 }
+
+/**
+ * Winter extras layered on top of the base backdrop: aurora bands pinned to
+ * the camera and a gentle snowfall emitter. Purely cosmetic.
+ */
+export function createWeather(scene: Phaser.Scene, theme: Theme): void {
+  if (theme.aurora) {
+    const bands = scene.add.graphics().setScrollFactor(0.05).setDepth(DEPTH.clouds - 1);
+    const colors = [0x7cffc4, 0x6fb7ff, 0xc58cff];
+    colors.forEach((color, i) => {
+      bands.fillStyle(color, 0.12);
+      for (let x = -40; x < GAME.WIDTH + 400; x += 16) {
+        const y = 60 + i * 34 + Math.sin(x / 90 + i) * 26;
+        bands.fillRect(x, y, 16, 46 + Math.sin(x / 50) * 12);
+      }
+    });
+    scene.tweens.add({
+      targets: bands,
+      alpha: { from: 0.55, to: 1 },
+      duration: 2600,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  }
+
+  if (theme.snowfall) {
+    const snow = scene.add.particles(0, 0, 'particle', {
+      x: { min: -40, max: GAME.WIDTH + 40 },
+      y: -10,
+      lifespan: 7000,
+      speedY: { min: 28, max: 70 },
+      speedX: { min: -22, max: 10 },
+      scale: { min: 0.25, max: 0.6 },
+      alpha: { min: 0.45, max: 0.9 },
+      frequency: 70,
+      quantity: 1,
+    });
+    snow.setScrollFactor(0).setDepth(DEPTH.effects - 1);
+  }
+}

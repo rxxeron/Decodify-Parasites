@@ -29,6 +29,36 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0xf0b8a8,
     accent: 0xe38f5c,
   },
+
+  /* ---- Signal Thaw worlds ---------------------------------------------- */
+  snow: {
+    sky: 0x8fb8de,
+    hillFar: 0xc9dcef,
+    hillNear: 0xa9c4e0,
+    cloud: 0xffffff,
+    accent: 0x6fb7ff,
+    ground: 'snow',
+    snowfall: true,
+  },
+  frostcave: {
+    sky: 0x14213a,
+    hillFar: 0x1f3152,
+    hillNear: 0x2a4168,
+    cloud: 0x5d7fb0,
+    accent: 0x7fe0ff,
+    ground: 'stone',
+    snowfall: true,
+  },
+  aurora: {
+    sky: 0x0d1530,
+    hillFar: 0x1b2a4d,
+    hillNear: 0x24375f,
+    cloud: 0x3f5a8a,
+    accent: 0x7cffc4,
+    ground: 'snow',
+    snowfall: true,
+    aurora: true,
+  },
 };
 
 export function resolveTheme(name?: string): Theme {

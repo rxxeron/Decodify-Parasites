@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { input } from '@/systems/InputManager';
+import { sfx } from '@/systems/Sfx';
 import { approach } from '@/utils/math';
 import type { PlayerSpec } from '@/content/player';
 
@@ -38,6 +39,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpCutDone = true;
   private invulnUntil = 0;
   private facing = 1;
+  /** While `time < chilledUntil` the hero is slowed by frost. */
+  private chilledUntil = 0;
+  private now = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -62,8 +66,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return time < this.invulnUntil;
   }
 
+  /** Frost slows the hero for `ms`. Stacks by extending, not compounding. */
+  chill(time: number, ms: number): void {
+    this.chilledUntil = Math.max(this.chilledUntil, time + ms);
+  }
+
+  isChilled(time = this.now): boolean {
+    return time < this.chilledUntil;
+  }
+
   override update(time: number, delta: number): void {
     if (this.dead) return;
+    this.now = time;
+    const chilled = this.isChilled(time);
+    const speedMul = chilled ? 0.5 : 1;
 
     const dt = Math.min(delta, 40) / 1000;
     const onGround = this.body.blocked.down;
@@ -78,7 +94,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- horizontal movement -------------------------------------------
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    const target = dir * TUNING.maxRun;
+    const target = dir * TUNING.maxRun * speedMul;
     const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
     this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
 
@@ -92,7 +108,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // a chance to spend the press on an air jump instead.
     if (this.buffer > 0) {
       if (this.coyote > 0) {
-        this.body.setVelocityY(-TUNING.jumpVelocity);
+        this.body.setVelocityY(-TUNING.jumpVelocity * (chilled ? 0.82 : 1));
+        sfx.jump();
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
@@ -120,6 +137,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- invulnerability blink -------------------------------------------
     this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
+    if (chilled) this.setTint(0x9fd8ff);
+    else if (this.tintTopLeft === 0x9fd8ff) this.clearTint();
   }
 
   /** A stomp bounce. Refills the jump so chaining feels good. */
