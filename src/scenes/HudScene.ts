@@ -80,16 +80,18 @@ export class HudScene extends Phaser.Scene {
       .on('pointerdown', () => this.pauseGame());
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      // Anchored to the bottom edge so it sits over the dirt, not the walking
+      // surface: long messages grow upward from there.
+      .text(GAME.WIDTH / 2, GAME.HEIGHT - 6, '', {
         fontFamily: GAME.FONT,
-        fontSize: '16px',
+        fontSize: '14px',
         color: '#ffffff',
         backgroundColor: '#0b1220cc',
-        padding: { x: 14, y: 8 },
+        padding: { x: 12, y: 5 },
         align: 'center',
-        wordWrap: { width: 620 },
+        wordWrap: { width: 720 },
       })
-      .setOrigin(0.5)
+      .setOrigin(0.5, 1)
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
