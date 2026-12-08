@@ -16,7 +16,9 @@ import { Npc } from '@/entities/Npc';
 import {
   OPERATOR_NAME,
   fallbackOperatorLines,
+  fallbackShardLine,
   getOperatorLines,
+  getShardLine,
   getStuckHint,
   radioState,
   type LinesSource,
@@ -250,6 +252,7 @@ export class GameScene extends Phaser.Scene {
       bus.emit('toast', {
         text: `Signal Shard ${gameState.levelShards}/${this.shardTotal}: a word thaws...`,
       });
+      this.shardRadio(gameState.levelShards);
       return;
     }
     gameState.addCoin();
@@ -399,6 +402,24 @@ export class GameScene extends Phaser.Scene {
       } else {
         pendingHints.set(id, hint);
       }
+    });
+  }
+
+  /** Vee reacts to a shard: cached line first, live line as a follow-up if it lands in time. */
+  private shardRadio(found: number): void {
+    const total = this.shardTotal;
+    const gen = this.radioGen;
+    const attempt = runStats.attemptId(this.levelDef.id);
+    const stillHere = () =>
+      gen === this.radioGen && runStats.attemptId(this.levelDef.id) === attempt && !this.finished && !this.dying;
+    this.time.delayedCall(900, () => {
+      if (stillHere()) this.announceHint(fallbackShardLine(found, total), 'offline');
+    });
+    void getShardLine(this.levelDef.name, found, total).then((line) => {
+      if (!line || !stillHere() || !this.scene.isActive()) return;
+      this.time.delayedCall(1800, () => {
+        if (stillHere()) this.announceHint(line, 'ai');
+      });
     });
   }
 
