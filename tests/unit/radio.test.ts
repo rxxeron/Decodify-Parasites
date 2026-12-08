@@ -105,9 +105,17 @@ describe('shard lines', () => {
     expect(ask.mock.calls[0][1]).toMatchObject({ maxTokens: 60 });
   });
 
-  it('a failed shard line does not take the radio offline', async () => {
+  it('a slow shard line does not take the radio offline', async () => {
+    vi.useFakeTimers();
+    const pending = getShardLine('L', 1, 3, () => new Promise(() => {}));
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(await pending).toBeNull();
+    vi.useRealTimers();
+    expect(radioOffline()).toBe(false);
+  });
+
+  it('a failed shard call still starts the cooldown', async () => {
     expect(await getShardLine('L', 1, 3, async () => null)).toBeNull();
-    const ask = vi.fn(async () => ['Still here.']);
-    expect(await getShardLine('L', 2, 3, ask)).toBe('Still here.');
+    expect(radioOffline()).toBe(true);
   });
 });
