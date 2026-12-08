@@ -71,7 +71,7 @@ Each new level hides **3 Signal Shards**. The Result screen shows that level's h
 | **Signal Relay** (`checkpoint`) | `entities/Checkpoint.ts` | Mid-level checkpoint in 2-2, 2-3, and bonus stages. Walk past or pulse `E` to thaw the beacon; respawns you there on death while keeping collected shards. |
 | **Courier hero** | `core/textures.ts` (`drawHero`) | The starter robot is redrawn as a hooded courier with a fur-rimmed parka, a trailing green scarf and a glowing Thaw Lantern, across all 8 animation frames. |
 | **Winter themes** | `config/theme.ts`, `core/background.ts` | `snow`, `frostdusk`, `frostcave`, `aurora`: snow-capped and stone ground tiles, drifting snowfall, and aurora bands. |
-| **Synth audio** | `systems/Sfx.ts` | Every sound effect (jump, coin, shard, checkpoint, lantern, melt, refreeze, shatter, chill, stomp, spring, hurt, die, blip, win) is synthesized at runtime with WebAudio. |
+| **Synth audio & ambient pad** | `systems/Sfx.ts` | Every sound effect (jump, coin, shard, checkpoint, lantern, melt, refreeze, shatter, chill, stomp, spring, hurt, die, blip, win) plus a soft, low-passed ambient winter chord pad (muted with `M`) — all synthesized at runtime with WebAudio. |
 | **Game feel & HUD** | `GameScene`, `HudScene`, `SaveManager` | Hitstop on stomps, screen shake on hits, particle bursts, frost-chill HUD alert, live speedrun timer (`MM:SS.t`), persistent fastest time & shard pips (`✦✦✦`) on Level Select, and springs that always launch at full power. |
 
 New level JSON fields: tile kind `"ice"` in the legend, and an optional `"signal": "WORDS TO DECODE"` per level.

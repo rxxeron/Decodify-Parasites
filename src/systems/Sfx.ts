@@ -18,10 +18,40 @@ interface Tone {
   delay?: number;
 }
 
+type MusicMood = 'winter' | 'sunrise';
+
+interface PadChord {
+  /** Warm low-mid sine pad frequencies (Hz). */
+  pad: number[];
+  /** One sparse, delicate felt-bell note played halfway through the chord (Hz). */
+  sparkle: number;
+}
+
+const MUSIC_CHORDS: Record<MusicMood, PadChord[]> = {
+  // Calm, cozy winter progression (Fmaj7 -> Dm9 -> Am7 -> Cmaj7), ~4.8s per chord.
+  winter: [
+    { pad: [174.61, 220.0, 261.63, 329.63], sparkle: 523.25 },
+    { pad: [146.83, 220.0, 261.63, 329.63], sparkle: 440.0 },
+    { pad: [130.81, 196.0, 246.94, 329.63], sparkle: 392.0 },
+    { pad: [164.81, 196.0, 246.94, 293.66], sparkle: 493.88 },
+  ],
+  // Warm, hopeful sunrise progression for ReunionScene.
+  sunrise: [
+    { pad: [174.61, 220.0, 261.63, 329.63], sparkle: 659.25 },
+    { pad: [196.0, 246.94, 293.66, 392.0], sparkle: 587.33 },
+    { pad: [130.81, 196.0, 261.63, 329.63], sparkle: 523.25 },
+    { pad: [174.61, 220.0, 261.63, 349.23], sparkle: 587.33 },
+  ],
+};
+
 class Sfx {
   private ctx?: AudioContext;
   private master?: GainNode;
+  private musicBus?: GainNode;
   private _muted = false;
+  private musicTimer?: ReturnType<typeof setInterval>;
+  private musicMood: MusicMood | null = null;
+  private chordIndex = 0;
 
   get muted(): boolean {
     return this._muted;
@@ -30,7 +60,81 @@ class Sfx {
   set muted(value: boolean) {
     this._muted = value;
     if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(value ? 0 : 0.35, this.ctx.currentTime, 0.02);
+      this.master.gain.setTargetAtTime(value ? 0 : 0.35, this.ctx.currentTime, 0.03);
+    }
+  }
+
+  /**
+   * Start a calm, slow-breathing ambient winter pad (low-passed sine chords
+   * with slow 1.8s fade-ins and zero harsh attacks). Muted by `M`.
+   */
+  startMusic(mood: MusicMood = 'winter'): void {
+    if (typeof window === 'undefined') return;
+    if (this.musicTimer && this.musicMood === mood) return;
+    this.stopMusic();
+    this.musicMood = mood;
+    this.chordIndex = 0;
+    // Play first chord softly once audio is active, then breathe every 4.8s.
+    this.playPadChord();
+    this.musicTimer = setInterval(() => this.playPadChord(), 4800);
+  }
+
+  stopMusic(): void {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = undefined;
+    }
+    this.musicMood = null;
+  }
+
+  private playPadChord(): void {
+    if (this._muted || !this.musicMood) return;
+    if (!this.ctx || this.ctx.state !== 'running' || !this.musicBus) return;
+    try {
+      const ctx = this.ctx;
+      const chords = MUSIC_CHORDS[this.musicMood];
+      const chord = chords[this.chordIndex % chords.length];
+      this.chordIndex += 1;
+
+      const t0 = ctx.currentTime + 0.05;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 680;
+      filter.Q.value = 0.5;
+      filter.connect(this.musicBus);
+
+      // Slow-breathing warm sine chord (1.8s attack, 3.8s release, gentle overlap).
+      const perVoice = 0.065 / chord.pad.length;
+      chord.pad.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        // Tiny shimmer detune on alternating voices for warmth.
+        osc.detune.setValueAtTime(idx % 2 === 0 ? -3 : 3, t0);
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(perVoice, t0 + 1.8);
+        env.gain.linearRampToValueAtTime(perVoice * 0.75, t0 + 3.4);
+        env.gain.exponentialRampToValueAtTime(0.0001, t0 + 5.6);
+        osc.connect(env).connect(filter);
+        osc.start(t0);
+        osc.stop(t0 + 5.7);
+      });
+
+      // One whisper-soft felt note halfway through the chord for gentle movement.
+      const s0 = t0 + 2.2;
+      const bell = ctx.createOscillator();
+      const bellEnv = ctx.createGain();
+      bell.type = 'sine';
+      bell.frequency.setValueAtTime(chord.sparkle, s0);
+      bellEnv.gain.setValueAtTime(0.0001, s0);
+      bellEnv.gain.linearRampToValueAtTime(0.022, s0 + 0.09);
+      bellEnv.gain.exponentialRampToValueAtTime(0.0001, s0 + 2.6);
+      bell.connect(bellEnv).connect(filter);
+      bell.start(s0);
+      bell.stop(s0 + 2.7);
+    } catch {
+      /* audio is optional */
     }
   }
 
@@ -46,6 +150,9 @@ class Sfx {
         this.master = this.ctx.createGain();
         this.master.gain.value = this._muted ? 0 : 0.35;
         this.master.connect(this.ctx.destination);
+        this.musicBus = this.ctx.createGain();
+        this.musicBus.gain.value = 0.85;
+        this.musicBus.connect(this.master);
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume();
       return this.ctx;
