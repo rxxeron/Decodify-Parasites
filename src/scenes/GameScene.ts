@@ -509,7 +509,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** A sad little ghost drifts up out of the hero, swaying, and fades away. */
-  private spawnGhost(x: number, y: number): void {
+  private spawnGhost(x: number, deathY: number): void {
+    // After a pit fall the hero is below the screen: start the ghost at the
+    // bottom edge so it visibly climbs out of the hole.
+    const view = this.cameras.main.worldView;
+    const y = Math.min(deathY, view.bottom - 6);
     const ghost = this.add.image(x, y - 4, TEX.ghost).setDepth(50).setAlpha(0).setScale(0.6);
     this.tweens.add({ targets: ghost, alpha: 0.95, scale: 1, duration: 220, ease: 'Sine.easeOut' });
     this.tweens.add({
