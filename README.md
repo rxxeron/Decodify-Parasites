@@ -4,7 +4,7 @@
 
 The night the storm came, the broadcast tower went silent. Its keeper, **Juno**, sent one last message, then the signal froze and shattered into green **Signal Shards** across the valley. His sister, **Operator Vee**, has been listening to static ever since.
 
-You are the courier with a **Thaw Lantern**: melt ice, outwit frost spirits, dodge falling icicles, and climb the tower. Every shard thaws a word of Juno's last broadcast. Vee talks you through it over the radio, reacting to how your run is going (AI-powered, with a full offline fallback), and her worry for her brother grows the higher you climb.
+You are the courier with a **Thaw Lantern**: melt ice, outwit frost spirits, dodge falling icicles, and climb the tower. Every shard thaws part of Juno's last broadcast. Vee talks you through it over the radio, reacting to how your run is going (AI-powered, with a full offline fallback), and her worry for her brother grows the higher you climb.
 
 ## Story: "The Last Broadcast"
 
