@@ -43,15 +43,20 @@ export const STORY_PAGES: Record<StoryKind, Page[]> = {
 /** The intro plays once per browser, the first time someone presses Play. */
 const INTRO_SEEN_KEY = 'decodify.story.intro.v1';
 
+/** Fallback for this session when localStorage is unavailable. */
+let introSeenThisSession = false;
+
 export function introSeen(): boolean {
+  if (introSeenThisSession) return true;
   try {
     return window.localStorage.getItem(INTRO_SEEN_KEY) === '1';
   } catch {
-    return true;
+    return false;
   }
 }
 
 function markIntroSeen(): void {
+  introSeenThisSession = true;
   try {
     window.localStorage.setItem(INTRO_SEEN_KEY, '1');
   } catch {
