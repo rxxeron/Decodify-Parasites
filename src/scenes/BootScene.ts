@@ -7,6 +7,7 @@ import { createBackground, createWeather } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
+import { introSeen } from '@/scenes/StoryScene';
 
 /**
  * Boot: build the generated art and restore tuning, then move on.
@@ -157,6 +158,10 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private play(): void {
+    if (!introSeen()) {
+      this.scene.start(SCENES.STORY, { kind: 'intro' });
+      return;
+    }
     this.scene.start(SCENES.LEVEL_SELECT);
   }
 

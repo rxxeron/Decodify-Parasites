@@ -253,7 +253,7 @@ export class GameScene extends Phaser.Scene {
       this.burst(coin.x, coin.y, 0x7cffc4, 14);
       this.cameras.main.flash(90, 160, 255, 220);
       bus.emit('toast', {
-        text: `Signal Shard ${gameState.levelShards}/${this.shardTotal}: a word thaws...`,
+        text: `Signal Shard ${gameState.levelShards}/${this.shardTotal}: part of the broadcast thaws...`,
       });
       this.shardRadio(gameState.levelShards);
       return;
