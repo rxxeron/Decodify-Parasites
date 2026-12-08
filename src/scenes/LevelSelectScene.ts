@@ -93,8 +93,14 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
     this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));
-    this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
-    this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
+    this.input.keyboard?.on('keydown-ENTER', (e: KeyboardEvent) => {
+      // Held keys auto-repeat; act once per press.
+      if (!e.repeat) this.startSelected();
+    });
+    this.input.keyboard?.on('keydown-SPACE', (e: KeyboardEvent) => {
+      // Held keys auto-repeat; act once per press.
+      if (!e.repeat) this.startSelected();
+    });
     this.input.keyboard?.on('keydown-U', () => {
       save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
       this.scene.restart();

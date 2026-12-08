@@ -140,8 +140,14 @@ export class StoryScene extends Phaser.Scene {
       this.tweens.add({ targets: veil, alpha: 0.25, duration: 9000, ease: 'Sine.easeInOut' });
     }
 
-    this.input.keyboard?.on('keydown-SPACE', () => this.advance());
-    this.input.keyboard?.on('keydown-ENTER', () => this.advance());
+    this.input.keyboard?.on('keydown-SPACE', (e: KeyboardEvent) => {
+      // Held keys auto-repeat; act once per press.
+      if (!e.repeat) this.advance();
+    });
+    this.input.keyboard?.on('keydown-ENTER', (e: KeyboardEvent) => {
+      // Held keys auto-repeat; act once per press.
+      if (!e.repeat) this.advance();
+    });
     this.input.keyboard?.on('keydown-ESC', () => this.finish());
     this.input.on('pointerdown', () => this.advance());
 
