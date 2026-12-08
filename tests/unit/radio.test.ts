@@ -129,3 +129,11 @@ describe('story beats', () => {
     }
   });
 });
+
+describe('Homecoming hints', () => {
+  it('dying at the ice bridge gets the bridge hint, the gap after the step gets its own', () => {
+    expect(fallbackHint('2-4', 33)).toMatch(/ice bridge/);
+    expect(fallbackHint('2-4', 50)).toMatch(/edge of the raised step/);
+    expect(fallbackHint('2-4', 58)).toMatch(/ice gate/);
+  });
+});

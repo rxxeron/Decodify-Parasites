@@ -128,7 +128,9 @@ const HINTS: Record<string, Array<{ from: number; text: string }>> = {
   ],
   '2-4': [
     { from: 0, text: 'Take the pits at a run. Juno will follow your path.' },
-    { from: 40, text: 'Let the wisp drift near the ice gate, then one pulse clears both.' },
+    { from: 30, text: "Walk the ice bridge, don't pulse on it. Melt it and you drop onto spikes." },
+    { from: 40, text: 'Run off the very edge of the raised step to clear the next gap.' },
+    { from: 53, text: 'Let the wisp drift near the ice gate, then one pulse clears both.' },
     { from: 60, text: 'Hit the spring and steer for the high shelf to grab the shard.' },
     { from: 72, text: 'Icicles drop after a short shake. Step in, step back, then run.' },
   ],
