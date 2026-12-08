@@ -160,7 +160,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
-    this.jumpCutDone = false;
+    // Springs always give the full launch: releasing jump must not cut it.
+    this.jumpCutDone = true;
   }
 
   /**
