@@ -114,3 +114,26 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   expect(await activeScenes(page)).toContain('Hud');
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+test('holding Space advances the story only once per press', async ({ page }) => {
+  await bootToTitle(page);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => activeScenes(page)).toContain('Story');
+
+  const storyPage = () =>
+    page.evaluate(() => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      const story = game?.scene.getScene('Story');
+      return { page: story.page as number, typed: story.shown === story.target };
+    });
+
+  // First press finishes the typing; the auto-repeats while held must be ignored.
+  await page.keyboard.down('Space');
+  for (let i = 0; i < 4; i++) await page.keyboard.down('Space');
+  expect(await storyPage()).toEqual({ page: 0, typed: true });
+  await page.keyboard.up('Space');
+
+  // A fresh press turns exactly one page.
+  await page.keyboard.press('Space');
+  await expect.poll(async () => (await storyPage()).page).toBe(1);
+});

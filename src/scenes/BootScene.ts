@@ -151,8 +151,14 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    this.input.keyboard?.on('keydown-ENTER', () => this.play());
-    this.input.keyboard?.on('keydown-SPACE', () => this.play());
+    this.input.keyboard?.on('keydown-ENTER', (e: KeyboardEvent) => {
+      // Held keys auto-repeat; act once per press.
+      if (!e.repeat) this.play();
+    });
+    this.input.keyboard?.on('keydown-SPACE', (e: KeyboardEvent) => {
+      // Held keys auto-repeat; act once per press.
+      if (!e.repeat) this.play();
+    });
     this.input.once('pointerdown', () => this.play());
     this.input.keyboard?.on('keydown-R', () => this.resetProgress());
   }
