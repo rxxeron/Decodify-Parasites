@@ -167,8 +167,8 @@ export class ResultScene extends Phaser.Scene {
         ? { label: 'Back to level select', run: toSelect, highlight: false }
         : { label: 'Try again', run: () => this.retry(), highlight: true },
       secondary: { label: 'Level select', run: toSelect },
-      enter: toSelect,
-      footer: 'ENTER / ESC  level select      R  retry',
+      enter: complete ? toSelect : () => this.retry(),
+      footer: complete ? 'ENTER / ESC  level select      R  retry' : 'ENTER / R  try again      ESC  level select',
     };
   }
 

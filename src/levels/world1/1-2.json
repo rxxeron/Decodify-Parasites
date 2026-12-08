@@ -38,6 +38,7 @@
       "type": "npc.keeper",
       "x": 5,
       "y": 14,
+      "texture": "npc-vee",
       "name": "Operator Vee",
       "lines": [
         "Courier, this is Vee. My brother Juno runs the broadcast tower.",

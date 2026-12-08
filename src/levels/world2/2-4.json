@@ -205,12 +205,12 @@
     },
     {
       "type": "decor.hut",
-      "x": 87,
+      "x": 83,
       "y": 14
     },
     {
       "type": "npc.keeper",
-      "x": 80,
+      "x": 84,
       "y": 14,
       "name": "Operator Vee",
       "texture": "npc-vee",
@@ -221,7 +221,7 @@
     },
     {
       "type": "goal",
-      "x": 86,
+      "x": 88,
       "y": 14
     }
   ]

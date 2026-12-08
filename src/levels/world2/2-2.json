@@ -40,6 +40,7 @@
       "type": "npc.keeper",
       "x": 4,
       "y": 14,
+      "texture": "npc-vee",
       "name": "Operator Vee",
       "lines": [
         "Icicle Hollow. The ceiling listens for footsteps.",

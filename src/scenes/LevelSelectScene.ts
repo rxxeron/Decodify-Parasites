@@ -95,6 +95,8 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
     this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));
+    this.input.keyboard?.on('keydown-A', () => this.move(-1));
+    this.input.keyboard?.on('keydown-D', () => this.move(1));
     this.input.keyboard?.on('keydown-ENTER', (e: KeyboardEvent) => {
       // Held keys auto-repeat; act once per press.
       if (!e.repeat) this.startSelected();

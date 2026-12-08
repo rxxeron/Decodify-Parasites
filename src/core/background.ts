@@ -46,7 +46,7 @@ function pineLine(
   step: number,
   seedBase: number,
 ): void {
-  const g = scene.add.graphics().setScrollFactor(scroll).setDepth(depth);
+  const g = scene.add.graphics().setScrollFactor(scroll, 0).setDepth(depth);
   const width = widthPx * scroll + GAME.WIDTH;
   // Ground band the trees stand on, so the line reads as a forest edge.
   g.fillStyle(color, 1);
@@ -66,7 +66,7 @@ function mountains(
   color: number,
   snowColor: number,
 ): void {
-  const g = scene.add.graphics().setScrollFactor(scroll).setDepth(depth);
+  const g = scene.add.graphics().setScrollFactor(scroll, 0).setDepth(depth);
   const width = widthPx * scroll + GAME.WIDTH;
   let i = 0;
   for (let x = -160; x < width + 260; x += 300, i++) {

@@ -37,11 +37,12 @@ export class ReunionScene extends Phaser.Scene {
 
     // Sunrise: a warm glow that grows as they meet.
     const glow = this.add
-      .circle(GAME.WIDTH * 0.72, GROUND_Y - 40, 70, 0xffd59a, 0.0)
+      .circle(GAME.WIDTH * 0.72, GROUND_Y - 40, 70, 0xffd59a, 1)
+      .setAlpha(0)
       .setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({
       targets: glow,
-      fillAlpha: 0.55,
+      alpha: 0.55,
       radius: 260,
       duration: 7000,
       ease: 'Sine.easeOut',
@@ -71,11 +72,15 @@ export class ReunionScene extends Phaser.Scene {
     // A little bounce in their step.
     this.tweens.add({ targets: juno, y: GROUND_Y - 36, duration: 180, yoyo: true, repeat: 8 });
 
-    this.input.keyboard?.on('keydown-ENTER', (e: KeyboardEvent) => {
-      if (!e.repeat) this.finish();
+    // Skipping is allowed only after the meeting has had a moment to play,
+    // so a stray click or a held Enter from the level doesn't eat the ending.
+    this.time.delayedCall(2500, () => {
+      this.input.keyboard?.on('keydown-ENTER', (e: KeyboardEvent) => {
+        if (!e.repeat) this.finish();
+      });
+      this.input.on('pointerdown', () => this.finish());
     });
     this.input.keyboard?.on('keydown-ESC', () => this.finish());
-    this.input.on('pointerdown', () => this.finish());
   }
 
   private meet(
