@@ -1,126 +1,109 @@
-# Decodify: Decode December Online Preliminary Starter
+# Decodify: The Signal Thaw
 
-Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
+**Team Parasites** · Decode December: Online Preliminary Hackathon
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+The broadcast tower's signal froze solid overnight, shattering into green **Signal Shards** scattered across a frozen valley. You are a courier with a **Thaw Lantern**: melt ice, outwit frost spirits, dodge falling icicles, and climb the tower to decode the last transmission one word at a time. **Operator Vee** keeps you company over the radio, reacting to how your run is going (AI-powered, with a full offline fallback).
 
-## Prerequisites and quickstart
+Built on the Decodify starter (Phaser 3 + TypeScript + Vite). Every sprite and every sound is generated in code: no external assets.
 
-Install **Node 22.12+ LTS** before the hackathon starts (`node -v` to verify).
+## Quick start
+
+Requires **Node 22.12+**.
 
 ```bash
 npm install
-npm run dev
+npm run dev      # open the printed URL, press Enter
+npm run check    # identity check, secret scan, validate, typecheck, tests, build
 ```
 
-On Windows PowerShell, if `npm` fails with a script execution policy error, run `npm.cmd` (or use Command Prompt or Git Bash). Open the printed URL, press Enter twice, and play.
-
-## Keep the name
-
-The game must remain named **Decodify** across the title screen, browser tab (`index.html`), this README heading, and `package.json`. Change the levels, hero, story, mechanics, art, and audio, but keep the name so judging compares every team against the same baseline.
+On Windows PowerShell use `npm.cmd` if scripts are blocked. On **Level Select press `U`** to unlock every level.
 
 ## Controls
 
 | Action | Keys |
 | :--- | :--- |
-| Move | `A` / `D` or Left / Right |
-| Jump | `Space`, `W`, `Z`, or Up |
-| Pause | `Esc` or `P` |
+| Move | `A` / `D` or `←` / `→` |
+| Jump (hold for higher) | `Space`, `W`, `Z`, or `↑` |
+| **Thaw Lantern pulse** *(new)* | **`E`** (also `X` or `J`), or the ✹ touch button |
+| **Mute / unmute sound** *(new)* | **`M`** (in a level) |
+| Pause / resume | `Esc` or `P` (then `Q` to quit to Level Select) |
 | Restart level | `R` |
 | Unlock all levels (Level Select) | `U` |
-| Tuning panel | `~` (backtick) |
-| Erase saved progress | `R` twice on the title screen |
+| Physics tuning panel | `~` (backtick) |
+| Erase saved progress | `R` twice on the Title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+## Levels added: World 2 "Signal Thaw"
 
-## Hackathon rules and judging
+| Level | Theme | What it teaches |
+| :--- | :--- | :--- |
+| **2-1 Frozen Creek** | `snow` | Lantern basics: melt an ice gate, cross an ice bridge over spikes *without* melting it, crack open an ice cage for a shard, then the first icicle run. |
+| **2-2 Icicle Hollow** | `frostcave` | Icicle corridors, a Frost Wisp guarding a climb, an ice bridge under falling icicles, a cage, and a spring launch to a wisp-guarded high shelf. |
+| **2-3 The Tower** | `aurora` | A vertical climb. Each floor is sealed by an **ice hatch**: melt it from below, jump through, and land beside it before it refreezes. |
 
-- **Time and cutoff:** 5 hours. The top 50 teams qualify for the Onsite Final.
-- **AI coding assistants:** Cursor, Copilot, Claude, Codex, and similar tools are allowed. Test and understand every change you submit.
-- **Originality rule:** Copying tutorial examples from [docs/CHALLENGES.md](docs/CHALLENGES.md) (`Bouncer`, `Gem`, `npc.keeper`) unchanged only meets the minimum `R3`/`R4` baseline. High Creativity scores require original mechanics, enemies, level design, or visual identity.
-- **Deliverables:** Your GitHub repository (or project folder), a **2 to 5 minute demo or explanatory video** showing your changes and gameplay, and a short change summary in your README (plus offline AI proof if you implement the AI track; a live URL is optional).
+Each new level hides **3 Signal Shards**. The Result screen shows that level's hidden message, decoded in proportion to the shards you found (`"THE TOWER ▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒"` at 1/3).
+World 1 (1-1, 1-2) is kept as the starter tutorial.
 
-### Scoring rubric (100% Base + Up to 15% Bonus)
+## Custom mechanics and entities
 
-| Criterion | Weight | What judges look for |
-| :--- | :---: | :--- |
-| Gameplay and Fun | 30% | Playable, readable, fair progression, enjoyable for a first-time player |
-| Technical Execution | 25% | Clean data-driven code, zero console errors, passes `npm run check` |
-| Creativity and Identity | 25% | Original mechanics, enemies, level ideas, art, or theme |
-| Craft and Polish | 20% | Controls, visual readability, juice, feedback, audio |
-| AI Integration (Optional Bonus) | Up to +15% | Runtime AI feature (dialogue, levels, cast) with graceful offline fallback |
+| Thing | Where | How it works |
+| :--- | :--- | :--- |
+| **Thaw Lantern** | `GameScene.pulseLantern` | A heat pulse with a radius of about 3 tiles and a 1.1 s cooldown (a ring in the HUD shows the cooldown). It melts ice and dispels Frost Wisps for points. |
+| **Ice block** (tile kind `ice`) | `entities/IceBlock.ts` | A solid block that the lantern melts. It refreezes after 4 s, flickering as a warning first, and **never refreezes on top of the player**. |
+| **Frost Wisp** (`enemy.wisp`) | `entities/enemies/FrostWisp.ts` | Floats in a figure-eight through walls. It **cannot be stomped**: touching it **chills** you (half run speed, lower jump) instead of costing a life. The lantern dispels it. |
+| **Icicle** (`hazard.icicle`) | `entities/Icicle.ts` | Shakes when you pass underneath, drops, shatters, then grows back after a few seconds. Getting hit costs a life. |
+| **Signal Shard** (`shard`) | `entities/SignalShard.ts` | A collectible (+250) that decodes one part of the level's `signal` message. |
+| **Winter themes** | `config/theme.ts`, `core/background.ts` | `snow`, `frostcave`, `aurora`: snow-capped and stone ground tiles, drifting snowfall, and aurora bands. |
+| **Synth audio** | `systems/Sfx.ts` | Every sound effect (jump, coin, shard, lantern, melt, shatter, chill, stomp, spring, hurt, win) is synthesized with WebAudio. |
+| **Game feel** | `GameScene`, `Player` | A short freeze-frame on stomps, screen shake on hits, particle bursts, and springs that always launch at full power. |
 
-A strong non-AI game competes at full 100% weight. If you add AI, the game must still boot and finish with the AI gateway switched off.
+New level JSON fields: tile kind `"ice"` in the legend, and an optional `"signal": "WORDS TO DECODE"` per level.
 
-## What is in the box
+## AI feature (bonus track): Operator Vee, the Radio Operator
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
-- **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
-- **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
-- **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
-- **Unit and E2E tests** via Vitest and Playwright (`tests/`).
-- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
+Files: `src/ai/radio.ts`, `src/systems/RunStats.ts`, wired up in `GameScene.startRadio()`.
 
-## Project map
+1. **Reactive dialogue.** When a level starts, Vee's lines are rebuilt from the run so far: deaths on this level, pace, and shard count. The model (any OpenAI-compatible `/v1` endpoint, through `askLines` in `src/ai/client.ts`) rewrites them as short radio chatter in character.
+2. **Adaptive hints.** Deaths are bucketed by position: tile column, or tile row in the vertical Tower. After **3 deaths in the same zone**, Vee radios in a hint for exactly that spot. The model rephrases a hand-written solution, so the hint is always correct.
+
+The HUD shows `📻 RADIO LIVE` when the lines came from the model and `📻 RADIO CACHED` when the offline fallback is in use.
+
+### Offline behaviour (judges: no setup needed)
+
+- Hand-written, context-aware fallback lines appear **immediately**. The model's reply only replaces them if it arrives and passes validation.
+- Every call has an **8 s deadline** (on top of the client's 25 s timeout) and never blocks the game loop.
+- Model output is cleaned before use: name prefixes are stripped, lines are kept short, and at most 3 are kept.
+- After a failure, the radio **stops calling the gateway for 60 s**, so a dead server is never hammered.
+- With no `.env.local`, no gateway, or a production build, the game is fully playable and shows `RADIO CACHED`. This is covered by `tests/unit/radio.test.ts` (null replies, thrown errors, cooldown, cleaning).
+
+To enable live AI, copy `.env.example` to `.env.local` and point it at your gateway (see `docs/AI.md`). Keys are never committed.
+
+## Asset credits
+
+- All graphics are **procedurally drawn** with the Canvas API (`src/core/textures.ts`), extending the starter's generators.
+- All audio is **synthesized at runtime** with WebAudio (`src/systems/Sfx.ts`).
+- No third-party art, audio, or fonts are used.
+- Base project: the Decodify starter by the Decode December organizers (Forkship/Decodify_Starter).
+
+## Project map (changes)
 
 ```text
-src/
-  main.ts                 Phaser config + scene list
-  types.ts                shared, Phaser-free data types
-  ai/client.ts            optional OpenAI-compatible client (unused by default)
-  config/                 game size, depth, physics tuning, themes
-  core/                   event bus, entity registry, procedural art, animations
-  content/                hero spec + custom entity registrations
-  data/legend.ts          map character -> tile kind rules
-  entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
-  levels/                 worlds.ts + world1/*.json
-  scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
-  systems/                input, save, run state, level builder
-  ui/                     Button, TuningPanel, TouchControls
-  utils/                  math, level validation
-public/
-  assets/                 custom character PNGs
-  audio/                  optional sound files (Challenge 11)
-scripts/
-  validate-levels.ts      level JSON validator
-  verify-submission.ts    one-command pre-submission check (npm run check)
-docs/                     CHALLENGES.md, CHARACTERS.md, AI.md, EXTENDING.md, LEVEL_FORMAT.md, TUNING.md, ASSETS.md, Decodify_Problem_Statement.pdf
+src/ai/radio.ts                 Operator Vee: prompts, fallbacks, cleaning, deadlines
+src/systems/RunStats.ts         deaths per level and per zone, for hints
+src/systems/Sfx.ts              WebAudio sound effects
+src/entities/IceBlock.ts        meltable ice tile
+src/entities/Icicle.ts          falling hazard
+src/entities/SignalShard.ts     story collectible
+src/entities/enemies/FrostWisp.ts
+src/levels/world2/2-1.json, 2-2.json, 2-3.json
+tests/unit/radio.test.ts        offline fallback tests
 ```
 
-## Common tasks
-
-| I want to... | Do this |
-| :--- | :--- |
-| Draw a character | Put art in `public/assets/`, load in `PreloadScene`, point a texture key at it |
-| Change the hero's look | Draw a 256x32 sheet and point `PLAYER_SPEC.texture` at it |
-| Change how the hero moves | Subclass `Player` and return it from `createPlayer` |
-| Add an NPC | Add `"type": "npc.keeper"` in level JSON, or register a type in `src/content/index.ts` |
-| Add an enemy | Copy `Walker`, change `tick()`, register in `src/content/index.ts` |
-| Add a level | Copy `_template.json`, import and add it in `src/levels/worlds.ts` |
-| Change physics feel | Press `~` and tune live, then copy values into `src/config/physics.ts` |
-| Add sound | Follow [CHALLENGES.md](docs/CHALLENGES.md#challenge-11--give-it-a-voice) |
-| Add runtime AI (Bonus) | Follow [docs/AI.md](docs/AI.md) |
-
-## Scripts and submission check
-
-Run `npm run check` before submitting. It verifies that the `Decodify` name is intact, checks `src/` for hardcoded API keys, and runs `validate`, `typecheck`, `test`, and `build`.
+## Scripts
 
 | Command | What it does |
 | :--- | :--- |
-| `npm run dev` | Start Vite dev server with hot reload |
-| `npm run check` | Run Decodify identity check, secret scan, `validate`, `typecheck`, `test`, and `build` |
-| `npm run build` | Type-check and build static files into `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | Run `tsc --noEmit` |
-| `npm test` | Run Vitest unit tests |
-| `npm run test:e2e` | Run Playwright smoke test (`npx playwright install chromium` once) |
+| `npm run dev` | Dev server with hot reload (and the `/llm` AI proxy) |
+| `npm run check` | Full pre-submission gate |
 | `npm run validate` | Validate every level JSON |
-| `npm run format` | Run Prettier across the project |
-
-## Deploying (optional)
-
-`vite.config.ts` sets `base: './'`, so `dist/` works on Vercel, Netlify, or GitHub Pages. Never commit `.env.local` or put real provider keys in `VITE_` variables.
-
-## Note for organizers and judges
-
-Read [docs/Decodify_Problem_Statement.pdf](docs/Decodify_Problem_Statement.pdf) and [docs/CHALLENGES.md](docs/CHALLENGES.md) before kickoff. On Level Select, press **`U`** to unlock every level in a team's build immediately so you can reach custom levels in seconds.
+| `npm test` | Vitest unit tests |
+| `npm run build` | Production build into `dist/` |
