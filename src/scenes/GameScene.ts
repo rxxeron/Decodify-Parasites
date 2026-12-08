@@ -37,6 +37,10 @@ import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
 
+/** When Operator Vee's radio lines go out after a level starts, in ms. */
+const RADIO_FIRST_MS = 5200;
+const RADIO_GAP_MS = 6500;
+
 /** Thaw Lantern tuning. */
 export const LANTERN = {
   /** Pulse radius in px (about three tiles). */
@@ -348,30 +352,28 @@ export class GameScene extends Phaser.Scene {
     radioState.source = 'connecting';
     bus.emit('radio:status', { source: 'connecting' });
 
-    const startedAt = this.time.now;
     const gen = ++this.radioGen;
+    // Whatever is ready when a broadcast slot comes up is what goes out: the
+    // model's lines if they have arrived, otherwise the cached fallback. The
+    // radio is therefore never silent while waiting on a slow gateway.
+    let live: string[] | null = null;
+    const cached = fallbackOperatorLines(ctx);
+    for (let i = 0; i < 2; i++) {
+      this.time.delayedCall(RADIO_FIRST_MS + i * RADIO_GAP_MS, () => {
+        if (this.finished || this.dying) return;
+        const line = live?.[i] ?? cached[i];
+        if (line) this.announceHint(line, live ? 'ai' : 'offline');
+      });
+    }
+
     void getOperatorLines(ctx).then(({ lines, source }) => {
       radioState.source = source;
       bus.emit('radio:status', { source });
       // The level was left or restarted while the model was thinking.
       if (gen !== this.radioGen || !this.scene.isActive()) return;
-      if (source === 'ai' && operator?.active) operator.setLines(compose(lines));
-      this.broadcast(lines, source, startedAt);
-    });
-  }
-
-  /**
-   * Vee speaks over the radio on her own: her reactive lines appear as HUD
-   * toasts a few seconds into the level (after the level hint has faded), so
-   * the player hears her without walking up to her.
-   */
-  private broadcast(lines: string[], source: LinesSource, startedAt: number): void {
-    const first = Math.max(0, startedAt + 5200 - this.time.now);
-    lines.slice(0, 2).forEach((line, i) => {
-      this.time.delayedCall(first + i * 6500, () => {
-        if (this.finished || this.dying) return;
-        this.announceHint(line, source);
-      });
+      if (source !== 'ai') return;
+      live = lines;
+      if (operator?.active) operator.setLines(compose(lines));
     });
   }
 
