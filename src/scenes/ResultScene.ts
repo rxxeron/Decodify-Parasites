@@ -5,10 +5,15 @@ import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
+import { createBadge } from '@/ui/Badge';
+import { chapterFor } from '@/content/chapters';
+import { TEX } from '@/core/textures';
+import { sfx } from '@/systems/Sfx';
 import type { RunResult } from '@/types';
 
-/** Completing this level plays the story ending. */
-const FINAL_LEVEL_ID = '2-3';
+/** Completing The Tower plays Juno's broadcast; completing Homecoming plays the reunion. */
+const TOWER_ID = '2-3';
+const HOMECOMING_ID = '2-4';
 
 interface ResultActions {
   primary: { label: string; run: () => void; highlight: boolean };
@@ -118,6 +123,7 @@ export class ResultScene extends Phaser.Scene {
         .setDepth(DEPTH.overlay);
     }
 
+    if (complete) this.addChapterBadge(data.levelId, Boolean(data.firstClear));
     this.addActions(this.actionsFor(complete, next));
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
     this.input.keyboard?.on('keydown-R', () => this.retry());
@@ -128,13 +134,22 @@ export class ResultScene extends Phaser.Scene {
     next: { id: string; name: string } | undefined,
   ): ResultActions {
     const retry = { label: 'Retry this level', run: () => this.retry() };
-    if (complete && !next && this.result.levelId === FINAL_LEVEL_ID) {
-      const run = () => this.toEnding();
+    if (complete && this.result.levelId === TOWER_ID) {
+      const run = () => this.toStory();
       return {
         primary: { label: "Hear Juno's broadcast", run, highlight: true },
         secondary: retry,
         enter: run,
         footer: 'ENTER  hear the broadcast      R  retry      ESC  level select',
+      };
+    }
+    if (complete && this.result.levelId === HOMECOMING_ID) {
+      const run = () => this.toReunion();
+      return {
+        primary: { label: 'Go home together', run, highlight: true },
+        secondary: retry,
+        enter: run,
+        footer: 'ENTER  go home together      R  retry      ESC  level select',
       };
     }
     if (complete && next) {
@@ -152,8 +167,8 @@ export class ResultScene extends Phaser.Scene {
         ? { label: 'Back to level select', run: toSelect, highlight: false }
         : { label: 'Try again', run: () => this.retry(), highlight: true },
       secondary: { label: 'Level select', run: toSelect },
-      enter: toSelect,
-      footer: 'ENTER / ESC  level select      R  retry',
+      enter: complete ? toSelect : () => this.retry(),
+      footer: complete ? 'ENTER / ESC  level select      R  retry' : 'ENTER / R  try again      ESC  level select',
     };
   }
 
@@ -177,10 +192,84 @@ export class ResultScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ENTER', actions.enter);
   }
 
-  private toEnding(): void {
+  private toStory(): void {
     bus.emit('toast', { text: '' });
     gameState.reset();
-    this.scene.start(SCENES.STORY, { kind: 'ending' });
+    this.scene.start(SCENES.STORY, { kind: 'tower' });
+  }
+
+  private toReunion(): void {
+    bus.emit('toast', { text: '' });
+    gameState.reset();
+    this.scene.start(SCENES.REUNION);
+  }
+
+  /** The chapter medal for this level, with a little ceremony the first time. */
+  private addChapterBadge(levelId: string, firstClear: boolean): void {
+    const chapter = chapterFor(levelId);
+    if (!chapter) return;
+    const x = 150;
+    const y = 250;
+    const badge = createBadge(this, x, y, chapter, true, 34).setDepth(DEPTH.overlay);
+    const label = this.add
+      .text(
+        x,
+        y + 56,
+        `CHAPTER ${chapter.number}
+${chapter.title}`,
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          color: '#ffe9a8',
+          align: 'center',
+          wordWrap: { width: 190 },
+        },
+      )
+      .setOrigin(0.5, 0)
+      .setDepth(DEPTH.overlay);
+    if (!firstClear) return;
+
+    const banner = this.add
+      .text(x, y - 58, 'CHAPTER UNLOCKED!', {
+        fontFamily: GAME.FONT,
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: '#ffd166',
+        stroke: '#0b1220',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay)
+      .setAlpha(0);
+    badge.setScale(0).setAngle(-200);
+    label.setAlpha(0);
+    this.tweens.add({
+      targets: badge,
+      scale: 1,
+      angle: 0,
+      duration: 700,
+      delay: 250,
+      ease: 'Back.easeOut',
+    });
+    this.tweens.add({ targets: [label, banner], alpha: 1, duration: 400, delay: 800 });
+    this.tweens.add({
+      targets: banner,
+      y: y - 64,
+      duration: 600,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    this.time.delayedCall(450, () => sfx.shard());
+    const sparkle = this.add.particles(x, y, TEX.particle, {
+      speed: { min: 60, max: 160 },
+      lifespan: 700,
+      scale: { start: 0.8, end: 0 },
+      tint: [chapter.color, 0xffd166, 0xffffff],
+      emitting: false,
+    });
+    sparkle.setDepth(DEPTH.overlay);
+    this.time.delayedCall(700, () => sparkle.explode(24));
   }
 
   private startNext(levelId: string): void {

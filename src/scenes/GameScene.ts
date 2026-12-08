@@ -90,6 +90,8 @@ export class GameScene extends Phaser.Scene {
   shardTotal = 0;
   /** Bumped on every (re)start so stale radio replies are ignored. */
   private radioGen = 0;
+  /** Set on completion: was this the first time the level was cleared? */
+  private firstClear = false;
 
   constructor() {
     super(SCENES.GAME);
@@ -197,8 +199,8 @@ export class GameScene extends Phaser.Scene {
     const notWisp = (enemy: unknown) => !(enemy instanceof FrostWisp);
     this.physics.add.collider(this.groups.enemies, this.level.solids, undefined, notWisp);
     this.physics.add.collider(this.groups.enemies, this.level.oneways, undefined, notWisp);
-    this.physics.add.collider(this.groups.enemies, this.groups.platforms);
-    this.physics.add.collider(this.groups.enemies, this.groups.enemies);
+    this.physics.add.collider(this.groups.enemies, this.groups.platforms, undefined, notWisp);
+    this.physics.add.collider(this.groups.enemies, this.groups.enemies, undefined, (a, b) => notWisp(a) && notWisp(b));
 
     this.physics.add.overlap(this.player, this.groups.coins, (_p, object) => {
       this.handleCoin(object as Coin);
@@ -231,7 +233,7 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (!this.finished && !this.dying) this.scene.restart({ levelId: this.levelDef.id });
     });
     this.input.keyboard?.on('keydown-M', () => {
       sfx.muted = !sfx.muted;
@@ -414,7 +416,10 @@ export class GameScene extends Phaser.Scene {
     const gen = this.radioGen;
     const attempt = runStats.attemptId(this.levelDef.id);
     const stillHere = () =>
-      gen === this.radioGen && runStats.attemptId(this.levelDef.id) === attempt && !this.finished && !this.dying;
+      gen === this.radioGen &&
+      runStats.attemptId(this.levelDef.id) === attempt &&
+      !this.finished &&
+      !this.dying;
     this.time.delayedCall(900, () => {
       if (stillHere()) this.announceHint(fallbackShardLine(found, total), 'offline');
     });
@@ -427,7 +432,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private announceHint(text: string, source: LinesSource): void {
-    bus.emit('toast', { text: `📻 ${OPERATOR_NAME}${source === 'ai' ? '' : ' (cached)'}: ${text}` });
+    bus.emit('toast', {
+      text: `📻 ${OPERATOR_NAME}${source === 'ai' ? '' : ' (cached)'}: ${text}`,
+    });
   }
 
   /* ------------------------------------------------------ Thaw Lantern */
@@ -514,7 +521,11 @@ export class GameScene extends Phaser.Scene {
     // bottom edge so it visibly climbs out of the hole.
     const view = this.cameras.main.worldView;
     const y = Math.min(deathY, view.bottom - 6);
-    const ghost = this.add.image(x, y - 4, TEX.ghost).setDepth(50).setAlpha(0).setScale(0.6);
+    const ghost = this.add
+      .image(x, y - 4, TEX.ghost)
+      .setDepth(50)
+      .setAlpha(0)
+      .setScale(0.6);
     this.tweens.add({ targets: ghost, alpha: 0.95, scale: 1, duration: 220, ease: 'Sine.easeOut' });
     this.tweens.add({
       targets: ghost,
@@ -536,6 +547,8 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver(): void {
     if (this.finished) return;
+    // Freeze input and goal checks during the short delay before the result screen.
+    this.dying = true;
     this.time.delayedCall(120, () => this.finishRun('gameover'));
   }
 
@@ -546,6 +559,7 @@ export class GameScene extends Phaser.Scene {
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
 
+    this.firstClear = !save.bestFor(this.levelDef.id);
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,
       score: gameState.score,
@@ -581,6 +595,7 @@ export class GameScene extends Phaser.Scene {
       score: gameState.score,
       lives: outcome === 'gameover' ? 0 : gameState.lives,
       shards: gameState.levelShards,
+      firstClear: outcome === 'complete' && this.firstClear,
       shardTotal: this.shardTotal,
     };
 

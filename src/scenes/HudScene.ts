@@ -23,6 +23,7 @@ export class HudScene extends Phaser.Scene {
   private lanternReadyAt = 0;
   private lanternCooldown = 1;
   private toast!: Phaser.GameObjects.Text;
+  private toastTimer?: Phaser.Time.TimerEvent;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -109,7 +110,11 @@ export class HudScene extends Phaser.Scene {
         .setDepth(DEPTH.hud);
     }
     this.add
-      .text(GAME.WIDTH - 196, 27, 'E', { fontFamily: GAME.MONO, fontSize: '13px', color: '#ffd9a0' })
+      .text(GAME.WIDTH - 196, 27, 'E', {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: '#ffd9a0',
+      })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud);
     this.lanternRing = this.add.graphics().setDepth(DEPTH.hud);
@@ -197,6 +202,7 @@ export class HudScene extends Phaser.Scene {
 
   private showToast(text: string): void {
     this.tweens.killTweensOf(this.toast);
+    this.toastTimer?.remove();
     this.toast.setText(text).setAlpha(0);
 
     this.tweens.add({
@@ -204,7 +210,7 @@ export class HudScene extends Phaser.Scene {
       alpha: 1,
       duration: 180,
       onComplete: () => {
-        this.time.delayedCall(4200, () => {
+        this.toastTimer = this.time.delayedCall(4200, () => {
           this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
         });
       },

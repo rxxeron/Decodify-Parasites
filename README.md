@@ -11,7 +11,10 @@ You are the courier with a **Thaw Lantern**: melt ice, outwit frost spirits, dod
 - **Intro** (first time you press Play): four typed-out radio cards set up the storm, Juno and Vee. Space/click advances, Esc skips. It plays once per browser.
 - **On the way up:** each level gives Vee a story beat (`STORY_BEATS` in `src/ai/radio.ts`), from "He went quiet the night it froze" in 1-1 to "Whatever he said, I'm ready" at the Tower. The AI prompt carries the same backstory, so live lines stay in the arc.
 - **The broadcast:** the decoded signal on each World 2 Result screen is a piece of Juno's message, revealed word by word by the shards you found.
-- **Ending:** finishing The Tower offers **Hear Juno's broadcast**: the full message plays, the sky clears, and Vee says goodbye.
+- **The Tower:** finishing it offers **Hear Juno's broadcast**. His recorded warning plays, then a live voice cuts through the static: Juno is alive, and the radio room has just thawed.
+- **Homecoming (2-4):** the final level starts straight away. Juno walks behind you, retracing your steps (`Follower` in `src/entities/Follower.ts`), on the way down to Vee's radio hut.
+- **Reunion:** reaching the hut plays the finale (`src/scenes/ReunionScene.ts`): the courier and Juno walk up at sunrise, Vee runs out to meet her brother, and all three stand together before THE END.
+- **Chapter badges:** every level is a story chapter with its own medal (`src/content/chapters.ts`). Clearing a level the first time plays a "CHAPTER UNLOCKED!" animation on the Result screen. Earned medals show on the level-select cards, and THE END lines up all six.
 
 The whole story is hand-written and works offline; the AI only adds variety.
 
@@ -50,6 +53,7 @@ On Windows PowerShell use `npm.cmd` if scripts are blocked. On **Level Select pr
 | **2-1 Frozen Creek** | `snow` | Lantern basics: melt an ice gate, cross an ice bridge over spikes *without* melting it, crack open an ice cage for a shard, then the first icicle run. |
 | **2-2 Icicle Hollow** | `frostcave` | Icicle corridors, a Frost Wisp guarding a climb, an ice bridge under falling icicles, a cage, and a spring launch to a wisp-guarded high shelf. |
 | **2-3 The Tower** | `aurora` | A vertical climb. Each floor is sealed by an **ice hatch**: melt it from below, jump through, and land beside it before it refreezes. |
+| **2-4 Homecoming** | `frostdusk` | The victory lap with Juno in tow: two pits, an ice bridge, a wisp guarding an ice gate (one pulse clears both), a spring to a high shard, and icicles before Vee's hut. |
 
 Each new level hides **3 Signal Shards**. The Result screen shows that level's hidden message, decoded in proportion to the shards you found (`"THE TOWER ▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒"` at 1/3).
 **World 1 "Valley Outskirts"** (the starter's 1-1 and 1-2 layouts) is restyled for the story: 1-1 *First Frost* uses the `snow` theme, and 1-2 *Thaw Road* uses the new `frostdusk` theme, with Operator Vee replacing the starter's Keeper NPC.
@@ -102,14 +106,17 @@ To enable live AI, copy `.env.example` to `.env.local` and point it at your gate
 
 ```text
 src/ai/radio.ts                 Operator Vee: prompts, story beats, fallbacks, cleaning, deadlines
-src/scenes/StoryScene.ts        "The Last Broadcast" intro and ending cards
+src/scenes/StoryScene.ts        "The Last Broadcast" intro and Tower story cards
+src/scenes/ReunionScene.ts      Finale: the three of them together, THE END, all chapter badges
+src/content/chapters.ts         Chapter badges, one per level
+src/entities/Follower.ts        Juno, retracing the courier's steps in 2-4
 src/systems/RunStats.ts         deaths per level and per zone, for hints
 src/systems/Sfx.ts              WebAudio sound effects
 src/entities/IceBlock.ts        meltable ice tile
 src/entities/Icicle.ts          falling hazard
 src/entities/SignalShard.ts     story collectible
 src/entities/enemies/FrostWisp.ts
-src/levels/world2/2-1.json, 2-2.json, 2-3.json
+src/levels/world2/2-1.json, 2-2.json, 2-3.json, 2-4.json
 tests/unit/radio.test.ts        offline fallback tests
 ```
 

@@ -68,6 +68,7 @@ export const STORY_BEATS: Record<string, string> = {
   '2-1': 'The shards are his voice, courier. Every one thaws more of it.',
   '2-2': 'I heard him in the static just now. Keep going. Please.',
   '2-3': "Top of the tower. Whatever he said, I'm ready.",
+  '2-4': "He's alive. He's really alive. Bring him home to me, courier.",
 };
 
 /* ------------------------------------------------------------- fallbacks */
@@ -124,6 +125,14 @@ const HINTS: Record<string, Array<{ from: number; text: string }>> = {
     { from: 0, text: 'Pulse the wisp away first, then take the right-hand ledges.' },
     { from: 14, text: 'Wisps patrol this floor. Pulse first, then climb the left side.' },
     { from: 26, text: 'Stand under the hatch, pulse, jump through, drift to the side.' },
+  ],
+  '2-4': [
+    { from: 0, text: 'Take the pits at a run. Juno will follow your path.' },
+    { from: 30, text: "Walk the ice bridge, don't pulse on it. Melt it and you drop onto spikes." },
+    { from: 40, text: 'Run off the very edge of the raised step to clear the next gap.' },
+    { from: 53, text: 'Let the wisp drift near the ice gate, then one pulse clears both.' },
+    { from: 60, text: 'Hit the spring and steer for the high shelf to grab the shard.' },
+    { from: 72, text: 'Icicles drop after a short shake. Step in, step back, then run.' },
   ],
 };
 

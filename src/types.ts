@@ -107,4 +107,6 @@ export interface RunResult {
   /** Signal Shards found in this level, out of `shardTotal`. */
   shards?: number;
   shardTotal?: number;
+  /** True the first time this level is cleared (its chapter badge was just earned). */
+  firstClear?: boolean;
 }

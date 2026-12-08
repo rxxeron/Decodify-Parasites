@@ -63,6 +63,7 @@
       "type": "npc.keeper",
       "x": 7,
       "y": 37,
+      "texture": "npc-vee",
       "name": "Operator Vee",
       "lines": [
         "The tower. His last broadcast starts at the top.",

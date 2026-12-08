@@ -39,6 +39,7 @@
       "type": "npc.keeper",
       "x": 5,
       "y": 14,
+      "texture": "npc-vee",
       "name": "Operator Vee",
       "lines": [
         "Courier! That's Juno's tower, frozen solid.",

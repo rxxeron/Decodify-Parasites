@@ -6,6 +6,8 @@ import { WORLDS, type World } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
+import { chapterFor } from '@/content/chapters';
+import { createBadge } from '@/ui/Badge';
 
 interface Card {
   level: LevelDef;
@@ -30,6 +32,8 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    // restart() reuses this instance: drop cards from the previous run.
+    this.cards = [];
     const theme = resolveTheme('snow');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -91,6 +95,8 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
     this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));
+    this.input.keyboard?.on('keydown-A', () => this.move(-1));
+    this.input.keyboard?.on('keydown-D', () => this.move(1));
     this.input.keyboard?.on('keydown-ENTER', (e: KeyboardEvent) => {
       // Held keys auto-repeat; act once per press.
       if (!e.repeat) this.startSelected();
@@ -117,9 +123,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
     const unlocked = save.isUnlocked(level.id);
-    const width = 210;
+    const width = 200;
     const height = 132;
-    const gap = 34;
+    const gap = 22;
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 
@@ -163,7 +169,13 @@ export class LevelSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const container = this.add.container(x, y, [frame, number, name, stats, badge]);
+    const parts: Phaser.GameObjects.GameObject[] = [frame, number, name, stats, badge];
+    // Earned chapter medal in the corner of cleared levels.
+    const chapter = chapterFor(level.id);
+    if (chapter && best)
+      parts.push(createBadge(this, width / 2 - 20, -height / 2 + 20, chapter, true, 13));
+
+    const container = this.add.container(x, y, parts);
     container.setSize(width, height);
     container.setInteractive({ useHandCursor: true });
 

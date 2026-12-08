@@ -36,6 +36,9 @@ export const TEX = {
   icicle: 'icicle',
   ring: 'lantern-ring',
   ghost: 'sad-ghost',
+  vee: 'npc-vee',
+  juno: 'npc-juno',
+  hut: 'radio-hut',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -673,6 +676,184 @@ function drawGhost(ctx: Ctx): void {
   ctx.stroke();
 }
 
+/* ------------------------------------------------------- story cast */
+
+interface PersonLook {
+  coat: string;
+  coatDark: string;
+  face: string;
+}
+
+/** Shared chibi body for the story cast, in the same style as the courier. */
+function drawPerson(ctx: Ctx, look: PersonLook): void {
+  ctx.clearRect(0, 0, 32, 32);
+  // boots
+  ctx.fillStyle = '#3a2a22';
+  rounded(ctx, 10, 26, 6, 4, 2);
+  ctx.fill();
+  rounded(ctx, 17, 26, 6, 4, 2);
+  ctx.fill();
+  // coat
+  ctx.fillStyle = look.coat;
+  rounded(ctx, 8, 12, 16, 16, 6);
+  ctx.fill();
+  ctx.fillStyle = look.coatDark;
+  rounded(ctx, 8, 22, 16, 6, 4);
+  ctx.fill();
+  // head
+  ctx.fillStyle = look.face;
+  circle(ctx, 16, 10, 6.5);
+  ctx.fill();
+  // eyes and smile
+  ctx.fillStyle = '#1a2233';
+  ctx.fillRect(13, 9, 2, 2);
+  ctx.fillRect(18, 9, 2, 2);
+  ctx.strokeStyle = '#1a2233';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(16.5, 12, 2, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.stroke();
+  // cheeks
+  ctx.fillStyle = 'rgba(255, 120, 140, 0.45)';
+  circle(ctx, 12, 12.5, 1.3);
+  ctx.fill();
+  circle(ctx, 21, 12.5, 1.3);
+  ctx.fill();
+}
+
+/** Operator Vee: orange parka, dark hair in a bun, radio headset. */
+function drawVee(ctx: Ctx): void {
+  drawPerson(ctx, {
+    coat: '#e8814a',
+    coatDark: '#b85f33',
+    face: '#ffd9b8',
+  });
+  // hair cap and bun
+  ctx.fillStyle = '#4a2c22';
+  ctx.beginPath();
+  ctx.arc(16, 9, 7, Math.PI, 0);
+  ctx.fill();
+  circle(ctx, 16, 2.5, 3);
+  ctx.fill();
+  // headset band, ear cup and mic
+  ctx.strokeStyle = '#2b3445';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(16, 9, 8, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.stroke();
+  ctx.fillStyle = '#2b3445';
+  rounded(ctx, 22, 7, 3.5, 6, 1.5);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(23, 13);
+  ctx.quadraticCurveTo(22, 16, 19, 15.5);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd166';
+  circle(ctx, 19, 15.5, 1.2);
+  ctx.fill();
+}
+
+/** Juno: navy coat, green beanie and scarf (the courier's scarf came from him). */
+function drawJuno(ctx: Ctx): void {
+  drawPerson(ctx, {
+    coat: '#34507a',
+    coatDark: '#24395a',
+    face: '#ffd9b8',
+  });
+  // beanie with a pompom
+  ctx.fillStyle = '#3fdca0';
+  ctx.beginPath();
+  ctx.arc(16, 9, 7, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = '#2fae7e';
+  ctx.fillRect(9, 7, 14, 2.5);
+  ctx.fillStyle = '#f1f5fb';
+  circle(ctx, 16, 1.8, 2.2);
+  ctx.fill();
+  // scarf
+  ctx.fillStyle = '#3fdca0';
+  rounded(ctx, 10, 15, 12, 3.5, 1.5);
+  ctx.fill();
+  ctx.fillRect(19, 17, 3, 6);
+  // little radio antenna over the shoulder
+  ctx.strokeStyle = '#9fb4cc';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(8, 18);
+  ctx.lineTo(4, 8);
+  ctx.stroke();
+  ctx.fillStyle = '#ff6b6b';
+  circle(ctx, 4, 8, 1.4);
+  ctx.fill();
+}
+
+/** Vee's radio hut: log walls, snowy roof, a warm lit window and an antenna mast. */
+function drawHut(ctx: Ctx): void {
+  // mast
+  ctx.strokeStyle = '#6b7a90';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(78, 34);
+  ctx.lineTo(78, 4);
+  ctx.moveTo(72, 12);
+  ctx.lineTo(84, 12);
+  ctx.moveTo(74, 20);
+  ctx.lineTo(82, 20);
+  ctx.stroke();
+  ctx.fillStyle = '#ff6b6b';
+  circle(ctx, 78, 4, 2.5);
+  ctx.fill();
+  // walls
+  ctx.fillStyle = '#7a4b2e';
+  ctx.fillRect(10, 40, 76, 40);
+  ctx.strokeStyle = '#5c361f';
+  ctx.lineWidth = 2;
+  for (let y = 46; y < 80; y += 7) {
+    ctx.beginPath();
+    ctx.moveTo(10, y);
+    ctx.lineTo(86, y);
+    ctx.stroke();
+  }
+  // roof with snow
+  ctx.fillStyle = '#4a2c22';
+  ctx.beginPath();
+  ctx.moveTo(2, 42);
+  ctx.lineTo(48, 18);
+  ctx.lineTo(94, 42);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#f4f8ff';
+  ctx.beginPath();
+  ctx.moveTo(0, 42);
+  ctx.lineTo(48, 16);
+  ctx.lineTo(96, 42);
+  ctx.lineTo(90, 44);
+  ctx.lineTo(48, 22);
+  ctx.lineTo(6, 44);
+  ctx.closePath();
+  ctx.fill();
+  // warm window
+  ctx.fillStyle = '#ffd166';
+  rounded(ctx, 18, 50, 20, 16, 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 140, 60, 0.5)';
+  ctx.fillRect(18, 60, 20, 6);
+  ctx.strokeStyle = '#5c361f';
+  ctx.beginPath();
+  ctx.moveTo(28, 50);
+  ctx.lineTo(28, 66);
+  ctx.moveTo(18, 58);
+  ctx.lineTo(38, 58);
+  ctx.stroke();
+  // door
+  ctx.fillStyle = '#4a2c22';
+  rounded(ctx, 54, 52, 18, 28, 3);
+  ctx.fill();
+  ctx.fillStyle = '#ffd166';
+  circle(ctx, 68, 67, 1.5);
+  ctx.fill();
+}
+
 function drawRing(ctx: Ctx): void {
   ctx.clearRect(0, 0, 64, 64);
   const g = ctx.createRadialGradient(32, 32, 18, 32, 32, 31);
@@ -707,6 +888,9 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.icicle, 16, 32, drawIcicle);
   makeCanvas(scene, TEX.ring, 64, 64, drawRing);
   makeCanvas(scene, TEX.ghost, 32, 40, drawGhost);
+  makeCanvas(scene, TEX.vee, 32, 32, drawVee);
+  makeCanvas(scene, TEX.juno, 32, 32, drawJuno);
+  makeCanvas(scene, TEX.hut, 96, 80, drawHut);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';
