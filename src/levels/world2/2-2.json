@@ -15,7 +15,7 @@
     "S": "spring"
   },
   "hint": "Icicles fall when you pass beneath. Wisps can't be stomped - melt them with E.",
-  "signal": "FOLLOW THE COLD LIGHT UPWARD",
+  "signal": "I KEPT THE WARNING ON THE AIR",
   "map": [
     "############################################################################################",
     "############################################################################################",
@@ -44,7 +44,7 @@
       "lines": [
         "Icicle Hollow. The ceiling listens for footsteps.",
         "Icicles shake before they drop. Keep moving.",
-        "Don't melt the bridge you're standing on. Trust me."
+        "Juno used to sing down here to hear the echo. Bring his words back."
       ]
     },
     {

@@ -146,6 +146,11 @@ class Sfx {
    * A dramatic, synthesized "FAHHHH": a breathy "f" (filtered noise) that
    * opens into a sliding "ahh" vowel (sawtooth through three formant filters).
    */
+  /** Soft radio blip for typed-out story text. */
+  blip(): void {
+    this.play([{ wave: 'square', from: 660, ms: 22, gain: 0.04 }]);
+  }
+
   die(): void {
     if (this.muted) return;
     const ctx = this.audio();

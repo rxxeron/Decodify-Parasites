@@ -56,9 +56,19 @@ export const radioState: { source: LinesSource | 'connecting' } = { source: 'con
 
 export const OPERATOR_NAME = 'Operator Vee';
 
-const SYSTEM = `You are Operator Vee, a warm, wry radio operator in the winter game Decodify.
-A courier melts ice with a Thaw Lantern and collects Signal Shards on the way to a frozen tower.
-Reply only with short radio lines. No emojis, no quotes, never mention AI.`;
+const SYSTEM = `You are Operator Vee, radio operator in the winter game Decodify.
+Your younger brother Juno ran the frozen broadcast tower and went silent the night the signal froze.
+A courier is climbing to the tower; each Signal Shard thaws part of Juno's last broadcast.
+You are warm and wry, but worried for him. Short radio lines only. No emojis, no quotes, never mention AI.`;
+
+/** Vee's story beat for each level: her worry for Juno grows as the courier climbs. */
+export const STORY_BEATS: Record<string, string> = {
+  '1-1': 'Juno ran the tower radio. He went quiet the night it froze.',
+  '1-2': 'If his last broadcast is up there, I need to hear it.',
+  '2-1': 'The shards are his voice, courier. Every one thaws more of it.',
+  '2-2': 'I heard him in the static just now. Keep going. Please.',
+  '2-3': "Top of the tower. Whatever he said, I'm ready.",
+};
 
 /* ------------------------------------------------------------- fallbacks */
 
@@ -80,12 +90,13 @@ export function fallbackOperatorLines(ctx: OperatorContext): string[] {
     lines.push(`${ctx.deaths} tries. Stubborn. I like stubborn.`);
   }
 
-  if (ctx.shardTotal > 0) {
-    lines.push(`${ctx.shardTotal} shards hide here. Each one thaws a word.`);
-  }
+  const beat = STORY_BEATS[ctx.levelId];
+  if (beat) lines.push(beat);
 
-  if (ctx.seconds > 240) lines.push('No rush. The tower has waited all winter.');
-  else lines.push('Press E to pulse the lantern. Ice melts, then refreezes.');
+  // One closing line, so the three-line cap never drops the lantern tip.
+  const shards = ctx.shardTotal > 0 ? `${ctx.shardTotal} shards hide here. ` : '';
+  if (ctx.seconds > 240) lines.push(`${shards}No rush. The tower has waited all winter.`);
+  else lines.push(`${shards}Press E to pulse the lantern: ice melts, then refreezes.`);
 
   return lines.slice(0, MAX_LINES);
 }
@@ -149,7 +160,12 @@ export function sanitizeLines(raw: string[] | null | undefined): string[] {
 export function operatorPrompt(ctx: OperatorContext): string {
   const pace = ctx.seconds > 240 ? 'slow and careful' : ctx.seconds > 90 ? 'steady' : 'fast';
   return `Level "${ctx.levelName}". Deaths here: ${ctx.deaths}. Pace: ${pace}. Shards hidden: ${ctx.shardTotal}.
-Write 3 radio lines reacting to this, max 12 words each, one per row.`;
+${
+  STORY_BEATS[ctx.levelId]
+    ? `Story beat to convey in one line: ${STORY_BEATS[ctx.levelId]}
+`
+    : ''
+}Write 3 radio lines reacting to this, max 12 words each, one per row.`;
 }
 
 export function hintPrompt(levelName: string, zoneHint: string, deaths: number): string {
@@ -195,7 +211,10 @@ async function tryLines(
   deadlineMs = RADIO_TIMEOUT_MS,
 ): Promise<string[] | null> {
   if (radioOffline()) return null;
-  const raw = await withDeadline(ask(prompt, { system: SYSTEM, temperature: 0.8, maxTokens }), deadlineMs);
+  const raw = await withDeadline(
+    ask(prompt, { system: SYSTEM, temperature: 0.8, maxTokens }),
+    deadlineMs,
+  );
   // A short-deadline miss (shard reactions) only means the model was slow;
   // it must not take the whole radio offline. Real failures still do.
   if (raw === TIMED_OUT && deadlineMs < RADIO_TIMEOUT_MS) return null;
@@ -239,7 +258,8 @@ export const SHARD_LINE_DEADLINE_MS = 4000;
 
 /** Cached reaction to picking up a Signal Shard. Always available. */
 export function fallbackShardLine(found: number, total: number): string {
-  if (total > 0 && found >= total) return 'That is every shard here. The whole message is coming through!';
+  if (total > 0 && found >= total)
+    return 'That is every shard here. The whole message is coming through!';
   if (found === 1) return 'First shard! I can hear a word under the static.';
   return `Shard ${found} of ${total}. The signal is getting clearer.`;
 }
@@ -256,6 +276,11 @@ export async function getShardLine(
   total: number,
   ask: AskLinesFn = askLines,
 ): Promise<string | null> {
-  const lines = await tryLines(shardPrompt(levelName, found, total), ask, ONE_LINE_TOKENS, SHARD_LINE_DEADLINE_MS);
+  const lines = await tryLines(
+    shardPrompt(levelName, found, total),
+    ask,
+    ONE_LINE_TOKENS,
+    SHARD_LINE_DEADLINE_MS,
+  );
   return lines?.[0] ?? null;
 }
