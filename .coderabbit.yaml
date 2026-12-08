@@ -1,0 +1,28 @@
+# CodeRabbit AI review on every pull request into main.
+language: en-US
+reviews:
+  profile: assertive
+  # Ask for changes on real problems, so the required "CodeRabbit" check blocks merging.
+  request_changes_workflow: true
+  high_level_summary: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+  path_filters:
+    - "!package-lock.json"
+    - "!dist/**"
+  path_instructions:
+    - path: "src/**/*.ts"
+      instructions: >-
+        Phaser 3 + strict TypeScript platformer. Flag anything that can crash,
+        hang or softlock the game, any awaited network call inside the game
+        loop, and any hardcoded API key. AI features must keep an offline fallback.
+    - path: "src/levels/**/*.json"
+      instructions: >-
+        Level data. Rows must be equal length and every level needs exactly one goal.
+chat:
+  auto_reply: true
