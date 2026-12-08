@@ -109,7 +109,11 @@ export class HudScene extends Phaser.Scene {
         .setDepth(DEPTH.hud);
     }
     this.add
-      .text(GAME.WIDTH - 196, 27, 'E', { fontFamily: GAME.MONO, fontSize: '13px', color: '#ffd9a0' })
+      .text(GAME.WIDTH - 196, 27, 'E', {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: '#ffd9a0',
+      })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud);
     this.lanternRing = this.add.graphics().setDepth(DEPTH.hud);

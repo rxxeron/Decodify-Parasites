@@ -2,7 +2,11 @@ import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground, createWeather } from '@/core/background';
+import { gameState } from '@/systems/GameState';
 import { sfx } from '@/systems/Sfx';
+
+/** The final level, played right after Juno's live answer. */
+const HOMECOMING_ID = '2-4';
 
 /**
  * "The Last Broadcast": the story cards shown before the first level and after
@@ -10,7 +14,7 @@ import { sfx } from '@/systems/Sfx';
  * Enter or a click advances; Esc skips. Always ends at level select.
  */
 
-export type StoryKind = 'intro' | 'ending';
+export type StoryKind = 'intro' | 'tower';
 
 interface Page {
   text: string;
@@ -27,16 +31,18 @@ export const STORY_PAGES: Record<StoryKind, Page[]> = {
     { text: 'His sister Vee has been listening to static ever since.', voice: 'vee' },
     { text: 'You are the courier. Climb to the tower. Bring back his words.' },
   ],
-  ending: [
+  tower: [
     { text: 'The last shard thaws. The tower hums. A voice comes through the static...' },
     {
       text: '"Vee, the storm is coming in fast. I kept the warning on the air. You got everyone home. Now go home too."',
       voice: 'juno',
     },
+    { text: 'The recording ends. Then, under the hiss, something else. A live voice.' },
     {
-      text: 'He stayed at the radio so the valley could get indoors in time. Because of him, everyone did.',
+      text: `"...Vee? It's me. The radio room just thawed. I'm okay. I'm coming down."`,
+      voice: 'juno',
     },
-    { text: "...Thank you, courier. I think I'll go home now.", voice: 'vee' },
+    { text: 'JUNO! Courier, please. Bring him home.', voice: 'vee' },
   ],
 };
 
@@ -93,7 +99,7 @@ export class StoryScene extends Phaser.Scene {
   }
 
   create(): void {
-    const ending = this.kind === 'ending';
+    const ending = this.kind === 'tower';
     const theme = resolveTheme(ending ? 'aurora' : 'frostdusk');
     createBackground(this, theme, GAME.WIDTH);
     createWeather(this, theme);
@@ -187,7 +193,13 @@ export class StoryScene extends Phaser.Scene {
     else sfx.win();
     this.cameras.main.fadeOut(450, 5, 10, 20);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(SCENES.LEVEL_SELECT);
+      if (this.kind === 'tower') {
+        // Juno answered: straight into the final level to bring him home.
+        gameState.startRun(HOMECOMING_ID);
+        this.scene.start(SCENES.GAME, { levelId: HOMECOMING_ID });
+      } else {
+        this.scene.start(SCENES.LEVEL_SELECT);
+      }
     });
   }
 }

@@ -90,6 +90,8 @@ export class GameScene extends Phaser.Scene {
   shardTotal = 0;
   /** Bumped on every (re)start so stale radio replies are ignored. */
   private radioGen = 0;
+  /** Set on completion: was this the first time the level was cleared? */
+  private firstClear = false;
 
   constructor() {
     super(SCENES.GAME);
@@ -414,7 +416,10 @@ export class GameScene extends Phaser.Scene {
     const gen = this.radioGen;
     const attempt = runStats.attemptId(this.levelDef.id);
     const stillHere = () =>
-      gen === this.radioGen && runStats.attemptId(this.levelDef.id) === attempt && !this.finished && !this.dying;
+      gen === this.radioGen &&
+      runStats.attemptId(this.levelDef.id) === attempt &&
+      !this.finished &&
+      !this.dying;
     this.time.delayedCall(900, () => {
       if (stillHere()) this.announceHint(fallbackShardLine(found, total), 'offline');
     });
@@ -427,7 +432,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private announceHint(text: string, source: LinesSource): void {
-    bus.emit('toast', { text: `📻 ${OPERATOR_NAME}${source === 'ai' ? '' : ' (cached)'}: ${text}` });
+    bus.emit('toast', {
+      text: `📻 ${OPERATOR_NAME}${source === 'ai' ? '' : ' (cached)'}: ${text}`,
+    });
   }
 
   /* ------------------------------------------------------ Thaw Lantern */
@@ -514,7 +521,11 @@ export class GameScene extends Phaser.Scene {
     // bottom edge so it visibly climbs out of the hole.
     const view = this.cameras.main.worldView;
     const y = Math.min(deathY, view.bottom - 6);
-    const ghost = this.add.image(x, y - 4, TEX.ghost).setDepth(50).setAlpha(0).setScale(0.6);
+    const ghost = this.add
+      .image(x, y - 4, TEX.ghost)
+      .setDepth(50)
+      .setAlpha(0)
+      .setScale(0.6);
     this.tweens.add({ targets: ghost, alpha: 0.95, scale: 1, duration: 220, ease: 'Sine.easeOut' });
     this.tweens.add({
       targets: ghost,
@@ -546,6 +557,7 @@ export class GameScene extends Phaser.Scene {
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
 
+    this.firstClear = !save.bestFor(this.levelDef.id);
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,
       score: gameState.score,
@@ -581,6 +593,7 @@ export class GameScene extends Phaser.Scene {
       score: gameState.score,
       lives: outcome === 'gameover' ? 0 : gameState.lives,
       shards: gameState.levelShards,
+      firstClear: outcome === 'complete' && this.firstClear,
       shardTotal: this.shardTotal,
     };
 

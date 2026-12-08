@@ -68,6 +68,7 @@ export const STORY_BEATS: Record<string, string> = {
   '2-1': 'The shards are his voice, courier. Every one thaws more of it.',
   '2-2': 'I heard him in the static just now. Keep going. Please.',
   '2-3': "Top of the tower. Whatever he said, I'm ready.",
+  '2-4': "He's alive. He's really alive. Bring him home to me, courier.",
 };
 
 /* ------------------------------------------------------------- fallbacks */
