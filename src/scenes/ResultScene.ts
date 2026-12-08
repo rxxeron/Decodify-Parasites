@@ -8,6 +8,9 @@ import { Button } from '@/ui/Button';
 import type { RunResult } from '@/types';
 
 /** End-of-level / game-over screen. */
+/** Completing this level plays the story ending. */
+const FINAL_LEVEL_ID = '2-3';
+
 export class ResultScene extends Phaser.Scene {
   private result!: RunResult;
 
@@ -105,7 +108,14 @@ export class ResultScene extends Phaser.Scene {
         .setDepth(DEPTH.overlay);
     }
 
-    if (complete && next) {
+    const finale = complete && !next && data.levelId === FINAL_LEVEL_ID;
+    if (finale) {
+      new Button(this, GAME.WIDTH / 2, 392, "Hear Juno's broadcast", {
+        primary: true,
+        onClick: () => this.toEnding(),
+      });
+      new Button(this, GAME.WIDTH / 2, 452, 'Retry this level', { onClick: () => this.retry() });
+    } else if (complete && next) {
       new Button(this, GAME.WIDTH / 2, 392, `Next: ${next.name}`, {
         primary: true,
         onClick: () => this.startNext(next.id),
@@ -123,20 +133,29 @@ export class ResultScene extends Phaser.Scene {
       .text(
         GAME.WIDTH / 2,
         GAME.HEIGHT - 26,
-        complete && next
-          ? 'ENTER  next      R  retry      ESC  level select'
-          : 'ENTER / ESC  level select      R  retry',
+        finale
+          ? 'ENTER  hear the broadcast      R  retry      ESC  level select'
+          : complete && next
+            ? 'ENTER  next      R  retry      ESC  level select'
+            : 'ENTER / ESC  level select      R  retry',
         { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' },
       )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
     this.input.keyboard?.on('keydown-ENTER', () => {
-      if (complete && next) this.startNext(next.id);
+      if (finale) this.toEnding();
+      else if (complete && next) this.startNext(next.id);
       else this.toSelect();
     });
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
     this.input.keyboard?.on('keydown-R', () => this.retry());
+  }
+
+  private toEnding(): void {
+    bus.emit('toast', { text: '' });
+    gameState.reset();
+    this.scene.start(SCENES.STORY, { kind: 'ending' });
   }
 
   private startNext(levelId: string): void {
