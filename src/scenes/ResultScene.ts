@@ -57,7 +57,7 @@ export class ResultScene extends Phaser.Scene {
       : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 214, lines.join('\n'), {
         fontFamily: GAME.MONO,
         fontSize: '17px',
         color: '#dbe7ff',
@@ -78,7 +78,7 @@ export class ResultScene extends Phaser.Scene {
         .map((w, i) => (i < reveal ? w : w.replace(/[A-Za-z0-9]/g, '▒')))
         .join(' ');
       this.add
-        .text(GAME.WIDTH / 2, 338, `SIGNAL ${found}/${data.shardTotal ?? 0}   "${decoded}"`, {
+        .text(GAME.WIDTH / 2, 352, `SIGNAL ${found}/${data.shardTotal ?? 0}   "${decoded}"`, {
           fontFamily: GAME.MONO,
           fontSize: '15px',
           color: '#7cffc4',
@@ -93,7 +93,7 @@ export class ResultScene extends Phaser.Scene {
       this.add
         .text(
           GAME.WIDTH / 2,
-          304,
+          326,
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,
