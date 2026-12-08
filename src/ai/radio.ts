@@ -32,7 +32,14 @@ export interface OperatorReply {
   source: LinesSource;
 }
 
-type AskLinesFn = (prompt: string, options?: { system?: string; temperature?: number }) => Promise<string[] | null>;
+type AskLinesFn = (
+  prompt: string,
+  options?: { system?: string; temperature?: number; maxTokens?: number },
+) => Promise<string[] | null>;
+
+/** Reply caps: three short lines, or a single line. */
+const LINES_TOKENS = 120;
+const ONE_LINE_TOKENS = 60;
 
 /** Model replies longer than this are trimmed; dialogue bubbles are small. */
 const MAX_LINE = 90;
@@ -49,10 +56,9 @@ export const radioState: { source: LinesSource | 'connecting' } = { source: 'con
 
 export const OPERATOR_NAME = 'Operator Vee';
 
-const SYSTEM = `You are Operator Vee, a warm, slightly wry radio operator in a winter
-platformer called Decodify. A courier is climbing to a frozen broadcast tower,
-melting ice with a Thaw Lantern (E key) and collecting green Signal Shards.
-Speak over the radio in short lines. Never mention being an AI. No emojis.`;
+const SYSTEM = `You are Operator Vee, a warm, wry radio operator in the winter game Decodify.
+A courier melts ice with a Thaw Lantern and collects Signal Shards on the way to a frozen tower.
+Reply only with short radio lines. No emojis, no quotes, never mention AI.`;
 
 /* ------------------------------------------------------------- fallbacks */
 
@@ -142,16 +148,13 @@ export function sanitizeLines(raw: string[] | null | undefined): string[] {
 
 export function operatorPrompt(ctx: OperatorContext): string {
   const pace = ctx.seconds > 240 ? 'slow and careful' : ctx.seconds > 90 ? 'steady' : 'fast';
-  return `The courier just entered "${ctx.levelName}" (${ctx.theme} area).
-They have lost the signal (died) ${ctx.deaths} times here. Their pace is ${pace}.
-This area hides ${ctx.shardTotal} Signal Shards.${ctx.hint ? `\nLevel tip: ${ctx.hint}` : ''}
-Write exactly 3 short radio lines (max 12 words each) reacting to this. One line per row.`;
+  return `Level "${ctx.levelName}". Deaths here: ${ctx.deaths}. Pace: ${pace}. Shards hidden: ${ctx.shardTotal}.
+Write 3 radio lines reacting to this, max 12 words each, one per row.`;
 }
 
 export function hintPrompt(levelName: string, zoneHint: string, deaths: number): string {
-  return `The courier has died ${deaths} times at the same spot in "${levelName}".
-The known solution there is: "${zoneHint}"
-Rephrase that solution as ONE encouraging radio line, max 16 words.`;
+  return `The courier died ${deaths} times at one spot in "${levelName}". The fix: "${zoneHint}"
+Rephrase the fix as one encouraging line, max 16 words.`;
 }
 
 /* --------------------------------------------------------------- calls */
@@ -182,12 +185,19 @@ export function resetRadio(): void {
   offlineUntil = 0;
 }
 
-async function tryLines(prompt: string, ask: AskLinesFn): Promise<string[] | null> {
+async function tryLines(
+  prompt: string,
+  ask: AskLinesFn,
+  maxTokens = LINES_TOKENS,
+  deadlineMs = RADIO_TIMEOUT_MS,
+): Promise<string[] | null> {
   if (radioOffline()) return null;
-  const raw = await withDeadline(ask(prompt, { system: SYSTEM, temperature: 0.8 }), RADIO_TIMEOUT_MS);
+  const raw = await withDeadline(ask(prompt, { system: SYSTEM, temperature: 0.8, maxTokens }), deadlineMs);
   const lines = sanitizeLines(raw);
   if (lines.length === 0) {
-    offlineUntil = Date.now() + OFFLINE_COOLDOWN_MS;
+    // A short-deadline miss (shard reactions) only means the model was slow;
+    // it must not take the whole radio offline.
+    if (deadlineMs >= RADIO_TIMEOUT_MS) offlineUntil = Date.now() + OFFLINE_COOLDOWN_MS;
     return null;
   }
   return lines;
@@ -214,6 +224,34 @@ export async function getStuckHint(
   ask: AskLinesFn = askLines,
 ): Promise<{ text: string; source: LinesSource }> {
   const base = fallbackHint(levelId, key);
-  const lines = await tryLines(hintPrompt(levelName, base, deaths), ask);
+  const lines = await tryLines(hintPrompt(levelName, base, deaths), ask, ONE_LINE_TOKENS);
   return lines?.[0] ? { text: lines[0], source: 'ai' } : { text: base, source: 'offline' };
+}
+
+/* ---------------------------------------------------------- shard lines */
+
+/** Deadline for a shard reaction: late replies are dropped, not queued. */
+export const SHARD_LINE_DEADLINE_MS = 4000;
+
+/** Cached reaction to picking up a Signal Shard. Always available. */
+export function fallbackShardLine(found: number, total: number): string {
+  if (total > 0 && found >= total) return 'That is every shard here. The whole message is coming through!';
+  if (found === 1) return 'First shard! I can hear a word under the static.';
+  return `Shard ${found} of ${total}. The signal is getting clearer.`;
+}
+
+export function shardPrompt(levelName: string, found: number, total: number): string {
+  return `In "${levelName}" the courier just found Signal Shard ${found} of ${total}.
+Write one excited radio line, max 12 words.`;
+}
+
+/** Live reaction to a shard pickup, or null when the radio is offline or slow. */
+export async function getShardLine(
+  levelName: string,
+  found: number,
+  total: number,
+  ask: AskLinesFn = askLines,
+): Promise<string | null> {
+  const lines = await tryLines(shardPrompt(levelName, found, total), ask, ONE_LINE_TOKENS, SHARD_LINE_DEADLINE_MS);
+  return lines?.[0] ?? null;
 }
