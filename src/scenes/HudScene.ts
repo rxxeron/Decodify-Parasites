@@ -4,6 +4,7 @@ import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
+import { radioState } from '@/ai/radio';
 import { TouchControls } from '@/ui/TouchControls';
 
 /**
@@ -17,6 +18,7 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private shardText?: Phaser.GameObjects.Text;
+  private radioText?: Phaser.GameObjects.Text;
   private lanternRing!: Phaser.GameObjects.Graphics;
   private lanternReadyAt = 0;
   private lanternCooldown = 1;
@@ -109,9 +111,14 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.hud);
     this.lanternRing = this.add.graphics().setDepth(DEPTH.hud);
+    this.radioText = this.add
+      .text(GAME.WIDTH / 2, 40, '', { fontFamily: GAME.MONO, fontSize: '10px', color: '#9fb4cc' })
+      .setOrigin(0.5, 0)
+      .setDepth(DEPTH.hud);
     this.drawLantern(1);
 
     this.refreshStats();
+    this.showRadio(radioState.source);
 
     this.unsubscribers.push(
       bus.on('coins:changed', () => this.refreshStats()),
@@ -124,6 +131,7 @@ export class HudScene extends Phaser.Scene {
           this.tweens.add({ targets: this.shardText, scale: 1.5, duration: 120, yoyo: true });
         }
       }),
+      bus.on('radio:status', ({ source }) => this.showRadio(source)),
       bus.on('lantern:used', ({ cooldownMs }) => {
         this.lanternCooldown = cooldownMs;
         this.lanternReadyAt = this.time.now + cooldownMs;
@@ -144,6 +152,15 @@ export class HudScene extends Phaser.Scene {
       this.touch?.destroy();
       this.touch = undefined;
     });
+  }
+
+  private showRadio(source: 'ai' | 'offline' | 'connecting'): void {
+    // Only levels with the Radio Operator show the status tag.
+    const level = getLevel(this.levelId);
+    if (!level?.objects?.some((o) => o.type === 'npc.keeper' && o.name === 'Operator Vee')) return;
+    const label =
+      source === 'ai' ? '📻 RADIO LIVE' : source === 'offline' ? '📻 RADIO CACHED' : '📻 tuning…';
+    this.radioText?.setText(label).setColor(source === 'ai' ? '#7cffc4' : '#9fb4cc');
   }
 
   override update(time: number): void {

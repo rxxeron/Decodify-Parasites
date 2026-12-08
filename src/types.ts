@@ -90,6 +90,8 @@ export interface GameEvents {
   'shards:changed': { shards: number; total: number };
   'lantern:used': { cooldownMs: number };
   'player:chilled': { ms: number };
+  /** Where the Radio Operator's current lines came from. */
+  'radio:status': { source: 'ai' | 'offline' | 'connecting' };
   'tuning:changed': { key: string; value: number };
 }
 
