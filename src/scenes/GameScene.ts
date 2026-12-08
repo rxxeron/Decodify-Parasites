@@ -222,6 +222,10 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-R', () => {
       if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
     });
+    this.input.keyboard?.on('keydown-M', () => {
+      sfx.muted = !sfx.muted;
+      bus.emit('toast', { text: sfx.muted ? 'Sound off (M)' : 'Sound on (M)' });
+    });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
