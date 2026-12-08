@@ -199,8 +199,8 @@ export class GameScene extends Phaser.Scene {
     const notWisp = (enemy: unknown) => !(enemy instanceof FrostWisp);
     this.physics.add.collider(this.groups.enemies, this.level.solids, undefined, notWisp);
     this.physics.add.collider(this.groups.enemies, this.level.oneways, undefined, notWisp);
-    this.physics.add.collider(this.groups.enemies, this.groups.platforms);
-    this.physics.add.collider(this.groups.enemies, this.groups.enemies);
+    this.physics.add.collider(this.groups.enemies, this.groups.platforms, undefined, notWisp);
+    this.physics.add.collider(this.groups.enemies, this.groups.enemies, undefined, (a, b) => notWisp(a) && notWisp(b));
 
     this.physics.add.overlap(this.player, this.groups.coins, (_p, object) => {
       this.handleCoin(object as Coin);
@@ -547,6 +547,8 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver(): void {
     if (this.finished) return;
+    // Freeze input and goal checks during the short delay before the result screen.
+    this.dying = true;
     this.time.delayedCall(120, () => this.finishRun('gameover'));
   }
 

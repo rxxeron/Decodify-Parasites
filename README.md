@@ -116,7 +116,7 @@ src/entities/IceBlock.ts        meltable ice tile
 src/entities/Icicle.ts          falling hazard
 src/entities/SignalShard.ts     story collectible
 src/entities/enemies/FrostWisp.ts
-src/levels/world2/2-1.json, 2-2.json, 2-3.json
+src/levels/world2/2-1.json, 2-2.json, 2-3.json, 2-4.json
 tests/unit/radio.test.ts        offline fallback tests
 ```
 

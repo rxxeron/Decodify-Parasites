@@ -32,6 +32,8 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    // restart() reuses this instance: drop cards from the previous run.
+    this.cards = [];
     const theme = resolveTheme('snow');
     createBackground(this, theme, GAME.WIDTH);
 

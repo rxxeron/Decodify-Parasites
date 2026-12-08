@@ -126,6 +126,12 @@ const HINTS: Record<string, Array<{ from: number; text: string }>> = {
     { from: 14, text: 'Wisps patrol this floor. Pulse first, then climb the left side.' },
     { from: 26, text: 'Stand under the hatch, pulse, jump through, drift to the side.' },
   ],
+  '2-4': [
+    { from: 0, text: 'Take the pits at a run. Juno will follow your path.' },
+    { from: 40, text: 'Let the wisp drift near the ice gate, then one pulse clears both.' },
+    { from: 60, text: 'Hit the spring and steer for the high shelf to grab the shard.' },
+    { from: 72, text: 'Icicles drop after a short shake. Step in, step back, then run.' },
+  ],
 };
 
 export function fallbackHint(levelId: string, key: number): string {
