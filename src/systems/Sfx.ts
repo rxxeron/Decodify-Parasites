@@ -93,10 +93,14 @@ class Sfx {
   jump(): void {
     this.play([{ wave: 'square', from: 320, to: 640, ms: 110, gain: 0.18 }]);
   }
+  /** Icy chime: a bell-like ding (fundamental + inharmonic partials) with a tiny sparkle on top. */
   coin(): void {
     this.play([
-      { wave: 'square', from: 988, ms: 60, gain: 0.16 },
-      { wave: 'square', from: 1319, ms: 120, gain: 0.16, delay: 60 },
+      { wave: 'sine', from: 1568, ms: 420, gain: 0.22 },
+      { wave: 'sine', from: 1568 * 2.76, ms: 180, gain: 0.07 },
+      { wave: 'sine', from: 1568 * 5.4, ms: 90, gain: 0.035 },
+      { wave: 'triangle', from: 2637, ms: 260, gain: 0.08, delay: 55 },
+      { wave: 'sine', from: 3951, ms: 120, gain: 0.04, delay: 110 },
     ]);
   }
   shard(): void {
