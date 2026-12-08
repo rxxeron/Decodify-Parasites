@@ -54,7 +54,7 @@ export interface LevelDef {
   signal?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'snow' | 'frostcave' | 'aurora';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'snow' | 'frostcave' | 'aurora' | 'frostdusk';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {

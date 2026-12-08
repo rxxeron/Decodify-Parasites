@@ -27,7 +27,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
-    const theme = resolveTheme('meadow');
+    const theme = resolveTheme('snow');
     createBackground(this, theme, GAME.WIDTH);
 
     this.add

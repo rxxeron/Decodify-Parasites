@@ -38,7 +38,7 @@ type AskLinesFn = (prompt: string, options?: { system?: string; temperature?: nu
 const MAX_LINE = 90;
 const MAX_LINES = 3;
 /** The game-side deadline. Shorter than the client's 25 s hard timeout. */
-export const RADIO_TIMEOUT_MS = 8000;
+export const RADIO_TIMEOUT_MS = 15000;
 /** After a failed call, skip the network for this long. */
 const OFFLINE_COOLDOWN_MS = 60_000;
 

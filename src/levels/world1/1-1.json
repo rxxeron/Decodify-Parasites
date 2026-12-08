@@ -1,8 +1,8 @@
 {
   "id": "1-1",
   "world": 1,
-  "name": "First Steps",
-  "theme": "meadow",
+  "name": "First Frost",
+  "theme": "snow",
   "playerStart": {
     "x": 2,
     "y": 13
@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Move with A / D or the arrow keys. Jump with Space. Land on enemies to stomp them.",
+  "hint": "Move with A / D or the arrows. Jump with Space. Stomp the walkers to clear the path.",
   "map": [
     "................................................................",
     "................................................................",

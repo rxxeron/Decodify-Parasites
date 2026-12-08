@@ -1,8 +1,8 @@
 {
   "id": "1-2",
   "world": 1,
-  "name": "The Toolkit",
-  "theme": "dusk",
+  "name": "Thaw Road",
+  "theme": "frostdusk",
   "playerStart": {
     "x": 2,
     "y": 13
@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Springs launch you higher. Ride the moving platform over the gap.",
+  "hint": "Springs launch you high. Ride the moving platform over the gap.",
   "map": [
     "........................................................................",
     "........................................................................",
@@ -38,11 +38,11 @@
       "type": "npc.keeper",
       "x": 5,
       "y": 14,
-      "name": "Keeper",
+      "name": "Operator Vee",
       "lines": [
-        "Welcome to the workshop!",
-        "Open src/content/index.ts to add your own rules.",
-        "The spring over there is very proud of itself."
+        "Courier, this is Vee at the broadcast tower.",
+        "The signal froze overnight. We need you up here.",
+        "That spring is your friend. Ride it."
       ]
     },
     {
