@@ -71,6 +71,9 @@ interface GameSceneData {
  * Deliberately flat — you can read it top to bottom. Systems live in
  * `src/systems` so this file stays about *rules*, not plumbing.
  */
+/** How long the death ghost rises before the level restarts. */
+const GHOST_RISE_MS = 1100;
+
 export class GameScene extends Phaser.Scene {
   groups!: WorldGroups;
   level!: LevelManager;
@@ -497,11 +500,38 @@ export class GameScene extends Phaser.Scene {
     this.recordDeath();
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
+    this.spawnGhost(this.player.x, this.player.y);
 
-    this.time.delayedCall(780, () => {
+    this.time.delayedCall(GHOST_RISE_MS, () => {
       if (alive) this.scene.restart({ levelId: this.levelDef.id });
       else this.gameOver();
     });
+  }
+
+  /** A sad little ghost drifts up out of the hero, swaying, and fades away. */
+  private spawnGhost(x: number, deathY: number): void {
+    // After a pit fall the hero is below the screen: start the ghost at the
+    // bottom edge so it visibly climbs out of the hole.
+    const view = this.cameras.main.worldView;
+    const y = Math.min(deathY, view.bottom - 6);
+    const ghost = this.add.image(x, y - 4, TEX.ghost).setDepth(50).setAlpha(0).setScale(0.6);
+    this.tweens.add({ targets: ghost, alpha: 0.95, scale: 1, duration: 220, ease: 'Sine.easeOut' });
+    this.tweens.add({
+      targets: ghost,
+      y: y - 90,
+      duration: GHOST_RISE_MS,
+      ease: 'Sine.easeOut',
+    });
+    this.tweens.add({
+      targets: ghost,
+      x: { from: x - 6, to: x + 6 },
+      angle: { from: -6, to: 6 },
+      duration: 320,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    this.tweens.add({ targets: ghost, alpha: 0, delay: GHOST_RISE_MS - 380, duration: 360 });
   }
 
   private gameOver(): void {
