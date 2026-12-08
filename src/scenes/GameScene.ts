@@ -79,6 +79,8 @@ export class GameScene extends Phaser.Scene {
   /** Thaw Lantern: next time a pulse is allowed. */
   private lanternReadyAt = 0;
   shardTotal = 0;
+  /** Bumped on every (re)start so stale radio replies are ignored. */
+  private radioGen = 0;
 
   constructor() {
     super(SCENES.GAME);
@@ -323,8 +325,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     const npcs = this.groups.npcs.getChildren() as Npc[];
+    // The on-screen operator is optional: the radio works in every level.
     const operator = npcs.find((n) => n.npcName === OPERATOR_NAME);
-    if (!operator) return;
 
     const ctx: OperatorContext = {
       levelId: this.levelDef.id,
@@ -342,14 +344,34 @@ export class GameScene extends Phaser.Scene {
     const compose = (reactive: string[]) =>
       ctx.deaths === 0 ? [...authored, ...reactive] : [...reactive, ...authored];
 
-    operator.setLines(compose(fallbackOperatorLines(ctx)));
+    operator?.setLines(compose(fallbackOperatorLines(ctx)));
     radioState.source = 'connecting';
     bus.emit('radio:status', { source: 'connecting' });
 
+    const startedAt = this.time.now;
+    const gen = ++this.radioGen;
     void getOperatorLines(ctx).then(({ lines, source }) => {
       radioState.source = source;
       bus.emit('radio:status', { source });
-      if (operator.active && source === 'ai') operator.setLines(compose(lines));
+      // The level was left or restarted while the model was thinking.
+      if (gen !== this.radioGen || !this.scene.isActive()) return;
+      if (source === 'ai' && operator?.active) operator.setLines(compose(lines));
+      this.broadcast(lines, source, startedAt);
+    });
+  }
+
+  /**
+   * Vee speaks over the radio on her own: her reactive lines appear as HUD
+   * toasts a few seconds into the level (after the level hint has faded), so
+   * the player hears her without walking up to her.
+   */
+  private broadcast(lines: string[], source: LinesSource, startedAt: number): void {
+    const first = Math.max(0, startedAt + 5200 - this.time.now);
+    lines.slice(0, 2).forEach((line, i) => {
+      this.time.delayedCall(first + i * 6500, () => {
+        if (this.finished || this.dying) return;
+        this.announceHint(line, source);
+      });
     });
   }
 

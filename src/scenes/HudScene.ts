@@ -156,8 +156,6 @@ export class HudScene extends Phaser.Scene {
 
   private showRadio(source: 'ai' | 'offline' | 'connecting'): void {
     // Only levels with the Radio Operator show the status tag.
-    const level = getLevel(this.levelId);
-    if (!level?.objects?.some((o) => o.type === 'npc.keeper' && o.name === 'Operator Vee')) return;
     const label =
       source === 'ai' ? '📻 RADIO LIVE' : source === 'offline' ? '📻 RADIO CACHED' : '📻 tuning…';
     this.radioText?.setText(label).setColor(source === 'ai' ? '#7cffc4' : '#9fb4cc');
