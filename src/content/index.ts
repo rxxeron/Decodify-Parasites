@@ -95,3 +95,20 @@ registerEntity('hazard.icicle', (scene, spec) => new Icicle(scene, spec.x, spec.
  */
 
 // Nothing else needed: importing this file runs the registrations.
+
+/** Homecoming: Juno walks behind the courier, and Vee's radio hut marks the end. */
+import { Follower } from '@/entities/Follower';
+import { DEPTH } from '@/config/game';
+import { TEX } from '@/core/textures';
+
+registerEntity('npc.follower', (scene, spec) => {
+  const texture = typeof spec.texture === 'string' ? spec.texture : TEX.juno;
+  return new Follower(scene, spec.x, spec.y, texture);
+});
+registerEntity('decor.hut', (scene, spec) =>
+  // Bottom-anchored so `y` is the ground tile the hut stands on.
+  scene.add
+    .image(spec.x, spec.y + 16, TEX.hut)
+    .setOrigin(0.5, 1)
+    .setDepth(DEPTH.npcs - 1),
+);
