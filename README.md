@@ -62,7 +62,7 @@ New level JSON fields: tile kind `"ice"` in the legend, and an optional `"signal
 
 Files: `src/ai/radio.ts`, `src/systems/RunStats.ts`, wired up in `GameScene.startRadio()`.
 
-1. **Reactive dialogue.** When a level starts, Vee's lines are rebuilt from the run so far: deaths on this level, pace, and shard count. The model (any OpenAI-compatible `/v1` endpoint, through `askLines` in `src/ai/client.ts`) rewrites them as short radio chatter in character.
+1. **Reactive radio chatter, in every level.** A few seconds into each level, Vee comes through on the radio as an on-screen message; you don't need to find her. In World 2 you can also walk into her character to hear more. When a level starts, Vee's lines are rebuilt from the run so far: deaths on this level, pace, and shard count. The model (any OpenAI-compatible `/v1` endpoint, through `askLines` in `src/ai/client.ts`) rewrites them as short radio chatter in character.
 2. **Adaptive hints.** Deaths are bucketed by position: tile column, or tile row in the vertical Tower. After **3 deaths in the same zone**, Vee radios in a hint for exactly that spot. The model rephrases a hand-written solution, so the hint is always correct.
 
 The HUD shows `📻 RADIO LIVE` when the lines came from the model and `📻 RADIO CACHED` when the offline fallback is in use.
