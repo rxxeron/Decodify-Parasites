@@ -99,12 +99,12 @@ class Sfx {
       const t0 = ctx.currentTime + 0.05;
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 680;
+      filter.frequency.value = 900;
       filter.Q.value = 0.5;
       filter.connect(this.musicBus);
 
       // Slow-breathing warm sine chord (1.8s attack, 3.8s release, gentle overlap).
-      const perVoice = 0.065 / chord.pad.length;
+      const perVoice = 0.85 / chord.pad.length;
       chord.pad.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const env = ctx.createGain();
@@ -121,14 +121,14 @@ class Sfx {
         osc.stop(t0 + 5.7);
       });
 
-      // One whisper-soft felt note halfway through the chord for gentle movement.
+      // One soft felt note halfway through the chord for gentle movement.
       const s0 = t0 + 2.2;
       const bell = ctx.createOscillator();
       const bellEnv = ctx.createGain();
       bell.type = 'sine';
       bell.frequency.setValueAtTime(chord.sparkle, s0);
       bellEnv.gain.setValueAtTime(0.0001, s0);
-      bellEnv.gain.linearRampToValueAtTime(0.022, s0 + 0.09);
+      bellEnv.gain.linearRampToValueAtTime(0.18, s0 + 0.09);
       bellEnv.gain.exponentialRampToValueAtTime(0.0001, s0 + 2.6);
       bell.connect(bellEnv).connect(filter);
       bell.start(s0);
@@ -151,7 +151,7 @@ class Sfx {
         this.master.gain.value = this._muted ? 0 : 0.35;
         this.master.connect(this.ctx.destination);
         this.musicBus = this.ctx.createGain();
-        this.musicBus.gain.value = 0.85;
+        this.musicBus.gain.value = 0.35;
         this.musicBus.connect(this.master);
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume();
