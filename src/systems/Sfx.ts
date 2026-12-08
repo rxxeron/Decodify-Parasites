@@ -18,22 +18,10 @@ interface Tone {
   delay?: number;
 }
 
-type MusicMood = 'winter' | 'sunrise';
-
-const MUSIC_NOTES: Record<MusicMood, number[]> = {
-  // Soft D-minor / F-major pentatonic snow music-box motif (Hz)
-  winter: [293.66, 349.23, 440.0, 523.25, 587.33, 440.0, 392.0, 349.23, 329.63, 440.0, 523.25, 392.0],
-  // Warm rising sunrise motif for ReunionScene
-  sunrise: [349.23, 440.0, 523.25, 659.25, 698.46, 523.25, 587.33, 659.25],
-};
-
 class Sfx {
   private ctx?: AudioContext;
   private master?: GainNode;
   private _muted = false;
-  private musicTimer?: ReturnType<typeof setInterval>;
-  private musicMood: MusicMood | null = null;
-  private musicStep = 0;
 
   get muted(): boolean {
     return this._muted;
@@ -44,44 +32,6 @@ class Sfx {
     if (this.master && this.ctx) {
       this.master.gain.setTargetAtTime(value ? 0 : 0.35, this.ctx.currentTime, 0.02);
     }
-  }
-
-  /** Start a gentle procedural ambient loop. Safe to call repeatedly. */
-  startMusic(mood: MusicMood = 'winter'): void {
-    if (typeof window === 'undefined') return;
-    if (this.musicTimer && this.musicMood === mood) return;
-    this.stopMusic();
-    this.musicMood = mood;
-    this.musicStep = 0;
-    const stepMs = mood === 'sunrise' ? 620 : 680;
-    this.musicTimer = setInterval(() => this.tickMusic(), stepMs);
-  }
-
-  stopMusic(): void {
-    if (this.musicTimer) {
-      clearInterval(this.musicTimer);
-      this.musicTimer = undefined;
-    }
-    this.musicMood = null;
-  }
-
-  private tickMusic(): void {
-    if (this._muted || !this.musicMood) return;
-    // Wait until a user gesture has unlocked AudioContext; never force-create before input.
-    if (!this.ctx || this.ctx.state !== 'running' || !this.master) return;
-    const seq = MUSIC_NOTES[this.musicMood];
-    const freq = seq[this.musicStep % seq.length];
-    const isPadBeat = this.musicStep % 4 === 0;
-    this.musicStep += 1;
-
-    const tones: Tone[] = [
-      { wave: 'triangle', from: freq, ms: 560, gain: 0.055 },
-      { wave: 'sine', from: freq * 2, ms: 300, gain: 0.018, delay: 20 },
-    ];
-    if (isPadBeat) {
-      tones.push({ wave: 'sine', from: freq / 2, ms: 1600, gain: 0.04 });
-    }
-    this.play(tones);
   }
 
   private audio(): AudioContext | undefined {
