@@ -7,12 +7,22 @@ import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
 import type { RunResult } from '@/types';
 
-/** End-of-level / game-over screen. */
 /** Completing this level plays the story ending. */
 const FINAL_LEVEL_ID = '2-3';
 
+interface ResultActions {
+  primary: { label: string; run: () => void; highlight: boolean };
+  secondary: { label: string; run: () => void };
+  /** What ENTER does (not always the primary button: on game over it is level select). */
+  enter: () => void;
+  footer: string;
+}
+
+/** End-of-level / game-over screen. */
+
 export class ResultScene extends Phaser.Scene {
   private result!: RunResult;
+  private buttons: Button[] = [];
 
   constructor() {
     super(SCENES.RESULT);
@@ -108,48 +118,63 @@ export class ResultScene extends Phaser.Scene {
         .setDepth(DEPTH.overlay);
     }
 
-    const finale = complete && !next && data.levelId === FINAL_LEVEL_ID;
-    if (finale) {
-      new Button(this, GAME.WIDTH / 2, 392, "Hear Juno's broadcast", {
-        primary: true,
-        onClick: () => this.toEnding(),
-      });
-      new Button(this, GAME.WIDTH / 2, 452, 'Retry this level', { onClick: () => this.retry() });
-    } else if (complete && next) {
-      new Button(this, GAME.WIDTH / 2, 392, `Next: ${next.name}`, {
-        primary: true,
-        onClick: () => this.startNext(next.id),
-      });
-      new Button(this, GAME.WIDTH / 2, 452, 'Retry this level', { onClick: () => this.retry() });
-    } else {
-      new Button(this, GAME.WIDTH / 2, 392, complete ? 'Back to level select' : 'Try again', {
-        primary: !complete,
-        onClick: () => (complete ? this.toSelect() : this.retry()),
-      });
-      new Button(this, GAME.WIDTH / 2, 452, 'Level select', { onClick: () => this.toSelect() });
-    }
-
-    this.add
-      .text(
-        GAME.WIDTH / 2,
-        GAME.HEIGHT - 26,
-        finale
-          ? 'ENTER  hear the broadcast      R  retry      ESC  level select'
-          : complete && next
-            ? 'ENTER  next      R  retry      ESC  level select'
-            : 'ENTER / ESC  level select      R  retry',
-        { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' },
-      )
-      .setOrigin(0.5)
-      .setDepth(DEPTH.overlay);
-
-    this.input.keyboard?.on('keydown-ENTER', () => {
-      if (finale) this.toEnding();
-      else if (complete && next) this.startNext(next.id);
-      else this.toSelect();
-    });
+    this.addActions(this.actionsFor(complete, next));
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
     this.input.keyboard?.on('keydown-R', () => this.retry());
+  }
+
+  private actionsFor(
+    complete: boolean,
+    next: { id: string; name: string } | undefined,
+  ): ResultActions {
+    const retry = { label: 'Retry this level', run: () => this.retry() };
+    if (complete && !next && this.result.levelId === FINAL_LEVEL_ID) {
+      const run = () => this.toEnding();
+      return {
+        primary: { label: "Hear Juno's broadcast", run, highlight: true },
+        secondary: retry,
+        enter: run,
+        footer: 'ENTER  hear the broadcast      R  retry      ESC  level select',
+      };
+    }
+    if (complete && next) {
+      const run = () => this.startNext(next.id);
+      return {
+        primary: { label: `Next: ${next.name}`, run, highlight: true },
+        secondary: retry,
+        enter: run,
+        footer: 'ENTER  next      R  retry      ESC  level select',
+      };
+    }
+    const toSelect = () => this.toSelect();
+    return {
+      primary: complete
+        ? { label: 'Back to level select', run: toSelect, highlight: false }
+        : { label: 'Try again', run: () => this.retry(), highlight: true },
+      secondary: { label: 'Level select', run: toSelect },
+      enter: toSelect,
+      footer: 'ENTER / ESC  level select      R  retry',
+    };
+  }
+
+  private addActions(actions: ResultActions): void {
+    const x = GAME.WIDTH / 2;
+    this.buttons = [
+      new Button(this, x, 392, actions.primary.label, {
+        primary: actions.primary.highlight,
+        onClick: actions.primary.run,
+      }),
+      new Button(this, x, 452, actions.secondary.label, { onClick: actions.secondary.run }),
+    ];
+    this.add
+      .text(x, GAME.HEIGHT - 26, actions.footer, {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#c9d6e8',
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay);
+    this.input.keyboard?.on('keydown-ENTER', actions.enter);
   }
 
   private toEnding(): void {
