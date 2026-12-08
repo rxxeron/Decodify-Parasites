@@ -37,6 +37,10 @@ import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
 
+/** When Operator Vee's radio lines go out after a level starts, in ms. */
+const RADIO_FIRST_MS = 5200;
+const RADIO_GAP_MS = 6500;
+
 /** Thaw Lantern tuning. */
 export const LANTERN = {
   /** Pulse radius in px (about three tiles). */
@@ -348,30 +352,33 @@ export class GameScene extends Phaser.Scene {
     radioState.source = 'connecting';
     bus.emit('radio:status', { source: 'connecting' });
 
-    const startedAt = this.time.now;
     const gen = ++this.radioGen;
+    // Whatever is ready when a broadcast slot comes up is what goes out: the
+    // model's lines if they have arrived, otherwise the cached fallback. The
+    // radio is therefore never silent while waiting on a slow gateway.
+    let live: string[] | null = null;
+    const cached = fallbackOperatorLines(ctx);
+    for (let i = 0; i < 2; i++) {
+      this.time.delayedCall(RADIO_FIRST_MS + i * RADIO_GAP_MS, () => {
+        if (this.finished || this.dying) return;
+        // Label each line by where *that line* came from.
+        const liveLine = live?.[i];
+        const line = liveLine ?? cached[i];
+        if (line) this.announceHint(line, liveLine ? 'ai' : 'offline');
+      });
+    }
+
     void getOperatorLines(ctx).then(({ lines, source }) => {
+      // The level was left or restarted while the model was thinking: this
+      // reply belongs to an old run, so it must not touch the HUD status either.
+      // A paused scene is still the current run; only a stopped one is stale.
+      const current = this.scene.isActive() || this.scene.isPaused();
+      if (gen !== this.radioGen || !current) return;
       radioState.source = source;
       bus.emit('radio:status', { source });
-      // The level was left or restarted while the model was thinking.
-      if (gen !== this.radioGen || !this.scene.isActive()) return;
-      if (source === 'ai' && operator?.active) operator.setLines(compose(lines));
-      this.broadcast(lines, source, startedAt);
-    });
-  }
-
-  /**
-   * Vee speaks over the radio on her own: her reactive lines appear as HUD
-   * toasts a few seconds into the level (after the level hint has faded), so
-   * the player hears her without walking up to her.
-   */
-  private broadcast(lines: string[], source: LinesSource, startedAt: number): void {
-    const first = Math.max(0, startedAt + 5200 - this.time.now);
-    lines.slice(0, 2).forEach((line, i) => {
-      this.time.delayedCall(first + i * 6500, () => {
-        if (this.finished || this.dying) return;
-        this.announceHint(line, source);
-      });
+      if (source !== 'ai') return;
+      live = lines;
+      if (operator?.active) operator.setLines(compose(lines));
     });
   }
 
@@ -383,7 +390,10 @@ export class GameScene extends Phaser.Scene {
     const stuckAt = runStats.recordDeath(id, key);
     if (stuckAt === null) return;
 
+    const attempt = runStats.attemptId(id);
     void getStuckHint(id, this.levelDef.name, stuckAt, runStats.deaths(id)).then((hint) => {
+      // The level was completed (or abandoned) while the hint was in flight.
+      if (runStats.attemptId(id) !== attempt) return;
       if (this.scene.isActive() && !this.dying && this.levelDef.id === id) {
         this.announceHint(hint.text, hint.source);
       } else {
@@ -493,6 +503,7 @@ export class GameScene extends Phaser.Scene {
     const next = nextLevel(this.levelDef.id);
     if (next) save.unlock(next.id);
     runStats.clear(this.levelDef.id);
+    pendingHints.delete(this.levelDef.id);
 
     bus.emit('level:complete', {
       levelId: this.levelDef.id,
