@@ -132,6 +132,11 @@
       "y": 25
     },
     {
+      "type": "checkpoint",
+      "x": 19,
+      "y": 25
+    },
+    {
       "type": "hazard.icicle",
       "x": 12,
       "y": 15

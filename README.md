@@ -39,7 +39,8 @@ On Windows PowerShell use `npm.cmd` if scripts are blocked. On **Level Select pr
 | Move | `A` / `D` or `←` / `→` |
 | Jump (hold for higher) | `Space`, `W`, `Z`, or `↑` |
 | **Thaw Lantern pulse** *(new)* | **`E`** (also `X` or `J`), or the ✹ touch button |
-| **Mute / unmute sound** *(new)* | **`M`** (in a level) |
+| **Mute / unmute sound & music** *(new)* | **`M`** (in a level) |
+| **AI Bonus Stage** *(new)* | **`G`** (on Level Select, or click `⚡ AI BONUS STAGE`) |
 | Pause / resume | `Esc` or `P` (then `Q` to quit to Level Select) |
 | Restart level | `R` |
 | Unlock all levels (Level Select) | `U` |
@@ -56,7 +57,7 @@ On Windows PowerShell use `npm.cmd` if scripts are blocked. On **Level Select pr
 | **2-4 Homecoming** | `frostdusk` | The victory lap with Juno in tow: two pits, an ice bridge, a wisp guarding an ice gate (one pulse clears both), a spring to a high shard, and icicles before Vee's hut. |
 
 Each new level hides **3 Signal Shards**. The Result screen shows that level's hidden message, decoded in proportion to the shards you found (`"THE TOWER ▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒"` at 1/3).
-**World 1 "Valley Outskirts"** (the starter's 1-1 and 1-2 layouts) is restyled for the story: 1-1 *First Frost* uses the `snow` theme, and 1-2 *Thaw Road* uses the new `frostdusk` theme, with Operator Vee replacing the starter's Keeper NPC.
+**World 1 "Valley Outskirts"** (1-1 *First Frost* in `snow`, 1-2 *Thaw Road* in `frostdusk`) introduces the story and Operator Vee, and now previews the Thaw Lantern early with an optional ice coin vault in 1-1 and an ice bridge in 1-2.
 
 ## Custom mechanics and entities
 
@@ -67,20 +68,22 @@ Each new level hides **3 Signal Shards**. The Result screen shows that level's h
 | **Frost Wisp** (`enemy.wisp`) | `entities/enemies/FrostWisp.ts` | Floats in a figure-eight through walls. It **cannot be stomped**: touching it **chills** you (half run speed, lower jump) instead of costing a life. The lantern dispels it. |
 | **Icicle** (`hazard.icicle`) | `entities/Icicle.ts` | Shakes when you pass underneath, drops, shatters, then grows back after a few seconds. Getting hit costs a life. |
 | **Signal Shard** (`shard`) | `entities/SignalShard.ts` | A collectible (+250) that decodes one part of the level's `signal` message. |
+| **Signal Relay** (`checkpoint`) | `entities/Checkpoint.ts` | Mid-level checkpoint in 2-2, 2-3, and bonus stages. Walk past or pulse `E` to thaw the beacon; respawns you there on death while keeping collected shards. |
 | **Courier hero** | `core/textures.ts` (`drawHero`) | The starter robot is redrawn as a hooded courier with a fur-rimmed parka, a trailing green scarf and a glowing Thaw Lantern, across all 8 animation frames. |
 | **Winter themes** | `config/theme.ts`, `core/background.ts` | `snow`, `frostdusk`, `frostcave`, `aurora`: snow-capped and stone ground tiles, drifting snowfall, and aurora bands. |
-| **Synth audio** | `systems/Sfx.ts` | Every sound effect (jump, coin, shard, lantern, melt, shatter, chill, stomp, spring, hurt, win) is synthesized with WebAudio. |
-| **Game feel** | `GameScene`, `Player` | A short freeze-frame on stomps, screen shake on hits, particle bursts, and springs that always launch at full power. |
+| **Synth audio & music** | `systems/Sfx.ts` | All sound effects (jump, coin, shard, checkpoint, lantern, melt, refreeze, shatter, chill, stomp, spring, hurt, die, blip, win) **and** a procedural WebAudio ambient winter soundtrack (plus a warm sunrise motif for `ReunionScene`). |
+| **Game feel & HUD** | `GameScene`, `HudScene`, `SaveManager` | Hitstop on stomps, screen shake on hits, particle bursts, frost-chill HUD alert, live speedrun timer (`MM:SS.t`), persistent fastest time & shard pips (`✦✦✦`) on Level Select, and springs that always launch at full power. |
 
 New level JSON fields: tile kind `"ice"` in the legend, and an optional `"signal": "WORDS TO DECODE"` per level.
 
-## AI feature (bonus track): Operator Vee, the Radio Operator
+## AI features (bonus track): Operator Vee + Procedural Bonus Stages
 
-Files: `src/ai/radio.ts`, `src/systems/RunStats.ts`, wired up in `GameScene.startRadio()`.
+Files: `src/ai/radio.ts`, `src/ai/generator.ts`, `src/systems/RunStats.ts`, wired up in `GameScene.startRadio()` and `LevelSelectScene.launchBonusStage()`.
 
-1. **Reactive radio chatter, in every level.** A few seconds into each level, Vee comes through on the radio as an on-screen message; you don't need to find her. In World 2 you can also walk into her character to hear more. When a level starts, Vee's lines are rebuilt from the run so far: deaths on this level, pace, and shard count. The model (any OpenAI-compatible `/v1` endpoint, through `askLines` in `src/ai/client.ts`) rewrites them as short radio chatter in character.
+1. **Reactive radio chatter, in every level (Demo A).** A few seconds into each level, Vee comes through on the radio as an on-screen message; you don't need to find her. In World 2 you can also walk into her character to hear more. When a level starts, Vee's lines are rebuilt from the run so far: deaths on this level, pace, and shard count. The model (any OpenAI-compatible `/v1` endpoint, through `askLines` in `src/ai/client.ts`) rewrites them as short radio chatter in character.
 2. **Shard reactions.** Picking up a Signal Shard gets a cached radio line within a second. If the model answers within 4 s, Vee follows up with a live line about that pickup; a late reply is dropped, never queued.
-3. **Adaptive hints.** Deaths are bucketed by position: tile column, or tile row in the vertical Tower. After **3 deaths in the same zone**, Vee radios in a hint for exactly that spot. The model rephrases a hand-written solution, so the hint is always correct.
+3. **Adaptive hints (Demo C).** Deaths are bucketed by position: tile column, or tile row in the vertical Tower. After **3 deaths in the same zone**, Vee radios in a hint for exactly that spot. The model rephrases a hand-written solution, so the hint is always correct.
+4. **Schema-validated AI Bonus Stages (Demo B).** Press **`G`** (or click `⚡ AI BONUS STAGE`) on Level Select. Calls `askJson()` with a strict runtime guard (`isBlueprint`) to invent a winter puzzle blueprint (name, theme, hidden signal, and 4 challenge segments), compiles it into a guaranteed-solvable level with 3 shards and a checkpoint, validates it through `validateLevel()`, registers it via `registerLevel()`, and launches it immediately. Offline, slow, or invalid replies fall back transparently to a deterministic seeded generator (`tests/unit/generator.test.ts`).
 
 The HUD shows `📻 RADIO LIVE` when the lines came from the model and `📻 RADIO CACHED` when the offline fallback is in use.
 
@@ -106,18 +109,21 @@ To enable live AI, copy `.env.example` to `.env.local` and point it at your gate
 
 ```text
 src/ai/radio.ts                 Operator Vee: prompts, story beats, fallbacks, cleaning, deadlines
+src/ai/generator.ts             Demo B: askJson() procedural bonus stage + validateLevel() + offline fallback
 src/scenes/StoryScene.ts        "The Last Broadcast" intro and Tower story cards
 src/scenes/ReunionScene.ts      Finale: the three of them together, THE END, all chapter badges
 src/content/chapters.ts         Chapter badges, one per level
+src/entities/Checkpoint.ts      Thaw-activated Signal Relay mid-level checkpoint
 src/entities/Follower.ts        Juno, retracing the courier's steps in 2-4
 src/systems/RunStats.ts         deaths per level and per zone, for hints
-src/systems/Sfx.ts              WebAudio sound effects
+src/systems/Sfx.ts              WebAudio sound effects + procedural ambient winter soundtrack
 src/entities/IceBlock.ts        meltable ice tile
 src/entities/Icicle.ts          falling hazard
 src/entities/SignalShard.ts     story collectible
 src/entities/enemies/FrostWisp.ts
 src/levels/world2/2-1.json, 2-2.json, 2-3.json, 2-4.json
-tests/unit/radio.test.ts        offline fallback tests
+tests/unit/radio.test.ts        offline fallback tests (Demo A + C)
+tests/unit/generator.test.ts    procedural bonus stage & validateLevel() tests (Demo B)
 ```
 
 ## Scripts

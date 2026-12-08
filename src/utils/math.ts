@@ -22,6 +22,16 @@ export function tileCenter(tile: number, tileSize: number): number {
   return tile * tileSize + tileSize / 2;
 }
 
+/** Format milliseconds as `MM:SS.t` for the speedrun HUD and result screen. */
+export function formatTime(ms: number): string {
+  const safe = Math.max(0, Math.floor(ms));
+  const tenths = Math.floor((safe % 1000) / 100);
+  const totalSec = Math.floor(safe / 1000);
+  const sec = totalSec % 60;
+  const min = Math.floor(totalSec / 60);
+  return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${tenths}`;
+}
+
 /** Deterministic pseudo-random generator, so generated art is stable. */
 export function seededRandom(seed: number): () => number {
   let state = seed >>> 0;

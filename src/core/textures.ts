@@ -39,6 +39,8 @@ export const TEX = {
   vee: 'npc-vee',
   juno: 'npc-juno',
   hut: 'radio-hut',
+  checkpoint: 'checkpoint-cold',
+  checkpointLit: 'checkpoint-lit',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -854,6 +856,40 @@ function drawHut(ctx: Ctx): void {
   ctx.fill();
 }
 
+function drawCheckpoint(ctx: Ctx, lit: boolean): void {
+  // Steel relay pole + base plate
+  ctx.fillStyle = '#3c4c63';
+  rounded(ctx, 6, 42, 20, 6, 2);
+  ctx.fill();
+  ctx.fillStyle = '#5c728f';
+  ctx.fillRect(14, 14, 4, 30);
+  // Crossbars
+  ctx.fillStyle = '#8aa3c2';
+  ctx.fillRect(9, 20, 14, 2);
+  ctx.fillRect(11, 26, 10, 2);
+  // Beacon globe
+  if (lit) {
+    const g = ctx.createRadialGradient(16, 11, 2, 16, 11, 13);
+    g.addColorStop(0, 'rgba(255, 232, 140, 0.95)');
+    g.addColorStop(0.55, 'rgba(124, 255, 196, 0.45)');
+    g.addColorStop(1, 'rgba(124, 255, 196, 0)');
+    ctx.fillStyle = g;
+    circle(ctx, 16, 11, 13);
+    ctx.fill();
+  }
+  ctx.fillStyle = lit ? '#ffe680' : '#8fb7d9';
+  circle(ctx, 16, 11, 5.5);
+  ctx.fill();
+  ctx.fillStyle = lit ? '#ffffff' : '#d8f1ff';
+  circle(ctx, 14.5, 9.5, 1.8);
+  ctx.fill();
+  // Little frost cap when cold
+  if (!lit) {
+    ctx.fillStyle = '#eef8ff';
+    ctx.fillRect(11, 5, 10, 2);
+  }
+}
+
 function drawRing(ctx: Ctx): void {
   ctx.clearRect(0, 0, 64, 64);
   const g = ctx.createRadialGradient(32, 32, 18, 32, 32, 31);
@@ -891,6 +927,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.vee, 32, 32, drawVee);
   makeCanvas(scene, TEX.juno, 32, 32, drawJuno);
   makeCanvas(scene, TEX.hut, 96, 80, drawHut);
+  makeCanvas(scene, TEX.checkpoint, 32, 48, (ctx) => drawCheckpoint(ctx, false));
+  makeCanvas(scene, TEX.checkpointLit, 32, 48, (ctx) => drawCheckpoint(ctx, true));
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';

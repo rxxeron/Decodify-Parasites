@@ -32,6 +32,7 @@ export class ReunionScene extends Phaser.Scene {
 
   create(): void {
     this.finished = false;
+    sfx.startMusic('sunrise');
     const theme = resolveTheme('frostdusk');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -209,6 +210,7 @@ export class ReunionScene extends Phaser.Scene {
   private finish(): void {
     if (this.finished) return;
     this.finished = true;
+    sfx.startMusic('winter');
     this.cameras.main.fadeOut(450, 5, 10, 20);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start(SCENES.LEVEL_SELECT);

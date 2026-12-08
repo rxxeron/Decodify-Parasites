@@ -10,6 +10,11 @@ export interface StorageLike {
 export interface BestEntry {
   coins: number;
   score: number;
+  /** Most Signal Shards collected in a single clear of this level. */
+  shards?: number;
+  shardTotal?: number;
+  /** Fastest completion time, in ms. */
+  timeMs?: number;
 }
 
 export interface SaveData {
@@ -117,10 +122,24 @@ export class SaveManager {
 
   recordBest(levelId: string, entry: BestEntry): void {
     const previous = this.data.best[levelId];
-    this.data.best[levelId] = {
+    const next: BestEntry = {
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
     };
+    const shards =
+      entry.shards !== undefined || previous?.shards !== undefined
+        ? Math.max(previous?.shards ?? 0, entry.shards ?? 0)
+        : undefined;
+    if (shards !== undefined) next.shards = shards;
+    const shardTotal = entry.shardTotal ?? previous?.shardTotal;
+    if (shardTotal !== undefined) next.shardTotal = shardTotal;
+    if (entry.timeMs !== undefined && entry.timeMs > 0) {
+      next.timeMs =
+        previous?.timeMs !== undefined ? Math.min(previous.timeMs, entry.timeMs) : entry.timeMs;
+    } else if (previous?.timeMs !== undefined) {
+      next.timeMs = previous.timeMs;
+    }
+    this.data.best[levelId] = next;
     this.persist();
   }
 

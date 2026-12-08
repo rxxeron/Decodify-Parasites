@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TEX } from '@/core/textures';
+import { sfx } from '@/systems/Sfx';
 import type { GameScene } from '@/scenes/GameScene';
 
 /** How long a melted block stays open before it refreezes, in ms. */
@@ -76,6 +77,7 @@ export class IceBlock extends Phaser.Physics.Arcade.Image {
     this.game.tweens.killTweensOf(this);
     this.setScale(1.08).setAlpha(1);
     this.game.tweens.add({ targets: this, scale: 1, duration: 120 });
+    sfx.refreeze();
   }
 
   private overlapsPlayer(): boolean {

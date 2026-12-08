@@ -89,7 +89,7 @@ function mountains(
 
 function clouds(scene: Phaser.Scene, widthPx: number, theme: Theme, alpha = 0.55): void {
   const width = widthPx * 0.1 + GAME.WIDTH;
-  const g = scene.add.graphics().setScrollFactor(0.1).setDepth(DEPTH.clouds);
+  const g = scene.add.graphics().setScrollFactor(0.1, 0).setDepth(DEPTH.clouds);
   g.fillStyle(theme.cloud, alpha);
   let i = 0;
   for (let x = -40; x < width + 240; x += 300, i++) {
@@ -108,7 +108,7 @@ function sunMoon(scene: Phaser.Scene, x: number, y: number, r: number, color: nu
 }
 
 function stars(scene: Phaser.Scene): void {
-  const g = scene.add.graphics().setScrollFactor(0.05).setDepth(DEPTH.hills - 1);
+  const g = scene.add.graphics().setScrollFactor(0.05, 0).setDepth(DEPTH.hills - 1);
   for (let i = 0; i < 110; i++) {
     const x = rand(200 + i) * (GAME.WIDTH + 120) - 40;
     const y = rand(400 + i) * GAME.HEIGHT * 0.62;
@@ -118,7 +118,7 @@ function stars(scene: Phaser.Scene): void {
 }
 
 function towerSilhouette(scene: Phaser.Scene, theme: Theme): void {
-  const g = scene.add.graphics().setScrollFactor(0.18).setDepth(DEPTH.hills);
+  const g = scene.add.graphics().setScrollFactor(0.18, 0).setDepth(DEPTH.hills);
   const x = GAME.WIDTH - 190;
   const baseY = GAME.HEIGHT - 16;
   g.fillStyle(theme.hillFar, 1);
@@ -239,7 +239,7 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
  */
 export function createWeather(scene: Phaser.Scene, theme: Theme): void {
   if (theme.aurora) {
-    const bands = scene.add.graphics().setScrollFactor(0.05).setDepth(DEPTH.clouds - 1);
+    const bands = scene.add.graphics().setScrollFactor(0.05, 0).setDepth(DEPTH.clouds - 1);
     const colors = [0x7cffc4, 0x6fb7ff, 0xc58cff];
     colors.forEach((color, i) => {
       bands.fillStyle(color, 0.12);

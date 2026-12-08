@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approach, clamp, tileCenter } from '@/utils/math';
+import { approach, clamp, formatTime, tileCenter } from '@/utils/math';
 
 describe('approach', () => {
   it('moves toward the target by at most maxDelta', () => {
@@ -25,5 +25,13 @@ describe('tileCenter', () => {
   it('returns the middle of a tile in pixels', () => {
     expect(tileCenter(0, 32)).toBe(16);
     expect(tileCenter(3, 32)).toBe(112);
+  });
+});
+
+describe('formatTime', () => {
+  it('formats milliseconds as MM:SS.t', () => {
+    expect(formatTime(0)).toBe('00:00.0');
+    expect(formatTime(42_350)).toBe('00:42.3');
+    expect(formatTime(125_900)).toBe('02:05.9');
   });
 });

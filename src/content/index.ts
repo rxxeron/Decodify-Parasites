@@ -47,12 +47,19 @@ registerEntity('npc.keeper', (scene, spec) => {
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
 
+import { Checkpoint } from '@/entities/Checkpoint';
 import { FrostWisp } from '@/entities/enemies/FrostWisp';
 import { Icicle } from '@/entities/Icicle';
 import { SignalShard } from '@/entities/SignalShard';
+import { GAME } from '@/config/game';
 
 /** Signal Thaw cast: see README "Custom mechanics". */
 registerEntity('shard', (scene, spec) => new SignalShard(scene, spec.x, spec.y));
+registerEntity('checkpoint', (scene, spec) => {
+  const tileX = Math.floor(spec.x / GAME.TILE_SIZE);
+  const tileY = Math.floor(spec.y / GAME.TILE_SIZE);
+  return new Checkpoint(scene, spec.x, spec.y, tileX, tileY);
+});
 registerEntity(
   'enemy.wisp',
   (scene, spec) => new FrostWisp(scene, spec.x, spec.y, Number(spec.range ?? 3)),

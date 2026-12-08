@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
-import { getLevel, nextLevel } from '@/levels/worlds';
+import { getLevel, nextLevel, registerLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
 import { createBadge } from '@/ui/Badge';
 import { chapterFor } from '@/content/chapters';
+import { GENERATED_LEVEL_ID, generateBonusStage } from '@/ai/generator';
+import { formatTime } from '@/utils/math';
 import { TEX } from '@/core/textures';
 import { sfx } from '@/systems/Sfx';
 import type { RunResult } from '@/types';
@@ -28,6 +30,7 @@ interface ResultActions {
 export class ResultScene extends Phaser.Scene {
   private result!: RunResult;
   private buttons: Button[] = [];
+  private generating = false;
 
   constructor() {
     super(SCENES.RESULT);
@@ -35,6 +38,7 @@ export class ResultScene extends Phaser.Scene {
 
   create(data: RunResult): void {
     this.result = data;
+    this.generating = false;
     const complete = data.outcome === 'complete';
     const level = getLevel(data.levelId);
     const next = nextLevel(data.levelId);
@@ -66,21 +70,23 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
+    const timeLine = data.timeMs ? `Time              ${formatTime(data.timeMs)}` : null;
     const lines = complete
       ? [
           `Coins collected   ${data.coins}`,
           `Score             ${data.score}`,
           `Lives remaining   ${data.lives}`,
+          ...(timeLine ? [timeLine] : []),
         ]
       : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
 
     this.add
-      .text(GAME.WIDTH / 2, 214, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 200, lines.join('\n'), {
         fontFamily: GAME.MONO,
-        fontSize: '17px',
+        fontSize: '16px',
         color: '#dbe7ff',
         align: 'center',
-        lineSpacing: 8,
+        lineSpacing: 6,
       })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.overlay);
@@ -96,7 +102,7 @@ export class ResultScene extends Phaser.Scene {
         .map((w, i) => (i < reveal ? w : w.replace(/[A-Za-z0-9]/g, '▒')))
         .join(' ');
       this.add
-        .text(GAME.WIDTH / 2, 352, `SIGNAL ${found}/${data.shardTotal ?? 0}   "${decoded}"`, {
+        .text(GAME.WIDTH / 2, 346, `SIGNAL ${found}/${data.shardTotal ?? 0}   "${decoded}"`, {
           fontFamily: GAME.MONO,
           fontSize: '15px',
           color: '#7cffc4',
@@ -107,12 +113,13 @@ export class ResultScene extends Phaser.Scene {
         .setDepth(DEPTH.overlay);
     }
 
-    if (complete && best) {
+    if (complete && best && data.levelId !== GENERATED_LEVEL_ID) {
+      const bestTime = best.timeMs ? `  ·  fastest ${formatTime(best.timeMs)}` : '';
       this.add
         .text(
           GAME.WIDTH / 2,
-          326,
-          `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
+          318,
+          `best on this level   ${best.coins} coins  ·  ${best.score} pts${bestTime}`,
           {
             fontFamily: GAME.MONO,
             fontSize: '13px',
@@ -121,12 +128,37 @@ export class ResultScene extends Phaser.Scene {
         )
         .setOrigin(0.5)
         .setDepth(DEPTH.overlay);
+    } else if (complete && data.generatedSource) {
+      this.add
+        .text(
+          GAME.WIDTH / 2,
+          318,
+          data.generatedSource === 'ai'
+            ? '⚡ AI-generated & schema-validated bonus sector'
+            : '⚡ Offline procedural bonus sector (validated fallback)',
+          {
+            fontFamily: GAME.MONO,
+            fontSize: '13px',
+            color: '#7cffc4',
+          },
+        )
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay);
     }
 
     if (complete) this.addChapterBadge(data.levelId, Boolean(data.firstClear));
     this.addActions(this.actionsFor(complete, next));
-    this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
-    this.input.keyboard?.on('keydown-R', () => this.retry());
+    this.input.keyboard?.on('keydown-ESC', (e: KeyboardEvent) => {
+      if (!e.repeat) this.toSelect();
+    });
+    this.input.keyboard?.on('keydown-R', (e: KeyboardEvent) => {
+      if (!e.repeat) this.retry();
+    });
+    if (data.levelId === GENERATED_LEVEL_ID) {
+      this.input.keyboard?.on('keydown-G', (e: KeyboardEvent) => {
+        if (!e.repeat) void this.generateAnother();
+      });
+    }
   }
 
   private actionsFor(
@@ -141,6 +173,15 @@ export class ResultScene extends Phaser.Scene {
         secondary: retry,
         enter: run,
         footer: 'ENTER  hear the broadcast      R  retry      ESC  level select',
+      };
+    }
+    if (complete && this.result.levelId === GENERATED_LEVEL_ID) {
+      const run = () => void this.generateAnother();
+      return {
+        primary: { label: '⚡ Generate another bonus stage', run, highlight: true },
+        secondary: { label: 'Level select', run: () => this.toSelect() },
+        enter: run,
+        footer: 'ENTER / G  new bonus stage      R  retry      ESC  level select',
       };
     }
     if (complete && this.result.levelId === HOMECOMING_ID) {
@@ -175,11 +216,11 @@ export class ResultScene extends Phaser.Scene {
   private addActions(actions: ResultActions): void {
     const x = GAME.WIDTH / 2;
     this.buttons = [
-      new Button(this, x, 392, actions.primary.label, {
+      new Button(this, x, 396, actions.primary.label, {
         primary: actions.primary.highlight,
         onClick: actions.primary.run,
       }),
-      new Button(this, x, 452, actions.secondary.label, { onClick: actions.secondary.run }),
+      new Button(this, x, 454, actions.secondary.label, { onClick: actions.secondary.run }),
     ];
     this.add
       .text(x, GAME.HEIGHT - 26, actions.footer, {
@@ -189,7 +230,9 @@ export class ResultScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
-    this.input.keyboard?.on('keydown-ENTER', actions.enter);
+    this.input.keyboard?.on('keydown-ENTER', (e: KeyboardEvent) => {
+      if (!e.repeat) actions.enter();
+    });
   }
 
   private toStory(): void {
@@ -280,6 +323,16 @@ ${chapter.title}`,
   private retry(): void {
     gameState.startRun(this.result.levelId);
     this.scene.start(SCENES.GAME, { levelId: this.result.levelId });
+  }
+
+  private async generateAnother(): Promise<void> {
+    if (this.generating) return;
+    this.generating = true;
+    const { level } = await generateBonusStage();
+    if (!this.scene.isActive()) return;
+    registerLevel(level);
+    gameState.startRun(level.id);
+    this.scene.start(SCENES.GAME, { levelId: level.id });
   }
 
   private toSelect(): void {

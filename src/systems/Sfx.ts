@@ -18,10 +18,71 @@ interface Tone {
   delay?: number;
 }
 
+type MusicMood = 'winter' | 'sunrise';
+
+const MUSIC_NOTES: Record<MusicMood, number[]> = {
+  // Soft D-minor / F-major pentatonic snow music-box motif (Hz)
+  winter: [293.66, 349.23, 440.0, 523.25, 587.33, 440.0, 392.0, 349.23, 329.63, 440.0, 523.25, 392.0],
+  // Warm rising sunrise motif for ReunionScene
+  sunrise: [349.23, 440.0, 523.25, 659.25, 698.46, 523.25, 587.33, 659.25],
+};
+
 class Sfx {
   private ctx?: AudioContext;
   private master?: GainNode;
-  muted = false;
+  private _muted = false;
+  private musicTimer?: ReturnType<typeof setInterval>;
+  private musicMood: MusicMood | null = null;
+  private musicStep = 0;
+
+  get muted(): boolean {
+    return this._muted;
+  }
+
+  set muted(value: boolean) {
+    this._muted = value;
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(value ? 0 : 0.35, this.ctx.currentTime, 0.02);
+    }
+  }
+
+  /** Start a gentle procedural ambient loop. Safe to call repeatedly. */
+  startMusic(mood: MusicMood = 'winter'): void {
+    if (typeof window === 'undefined') return;
+    if (this.musicTimer && this.musicMood === mood) return;
+    this.stopMusic();
+    this.musicMood = mood;
+    this.musicStep = 0;
+    const stepMs = mood === 'sunrise' ? 620 : 680;
+    this.musicTimer = setInterval(() => this.tickMusic(), stepMs);
+  }
+
+  stopMusic(): void {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = undefined;
+    }
+    this.musicMood = null;
+  }
+
+  private tickMusic(): void {
+    if (this._muted || !this.musicMood) return;
+    // Wait until a user gesture has unlocked AudioContext; never force-create before input.
+    if (!this.ctx || this.ctx.state !== 'running' || !this.master) return;
+    const seq = MUSIC_NOTES[this.musicMood];
+    const freq = seq[this.musicStep % seq.length];
+    const isPadBeat = this.musicStep % 4 === 0;
+    this.musicStep += 1;
+
+    const tones: Tone[] = [
+      { wave: 'triangle', from: freq, ms: 560, gain: 0.055 },
+      { wave: 'sine', from: freq * 2, ms: 300, gain: 0.018, delay: 20 },
+    ];
+    if (isPadBeat) {
+      tones.push({ wave: 'sine', from: freq / 2, ms: 1600, gain: 0.04 });
+    }
+    this.play(tones);
+  }
 
   private audio(): AudioContext | undefined {
     if (typeof window === 'undefined') return undefined;
@@ -33,7 +94,7 @@ class Sfx {
         if (!Ctor) return undefined;
         this.ctx = new Ctor();
         this.master = this.ctx.createGain();
-        this.master.gain.value = 0.35;
+        this.master.gain.value = this._muted ? 0 : 0.35;
         this.master.connect(this.ctx.destination);
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume();
@@ -137,20 +198,25 @@ class Sfx {
   spring(): void {
     this.play([{ wave: 'sine', from: 200, to: 900, ms: 180, gain: 0.3 }]);
   }
+  checkpoint(): void {
+    [440, 587.33, 880].forEach((f, i) =>
+      this.play([{ wave: 'triangle', from: f, ms: 200, gain: 0.22, delay: i * 65 }]),
+    );
+  }
   win(): void {
     [523, 659, 784, 1047, 1319].forEach((f, i) =>
       this.play([{ wave: 'square', from: f, ms: 160, gain: 0.14, delay: i * 90 }]),
     );
   }
-  /**
-   * A dramatic, synthesized "FAHHHH": a breathy "f" (filtered noise) that
-   * opens into a sliding "ahh" vowel (sawtooth through three formant filters).
-   */
   /** Soft radio blip for typed-out story text. */
   blip(): void {
     this.play([{ wave: 'square', from: 660, ms: 22, gain: 0.04 }]);
   }
 
+  /**
+   * A dramatic, synthesized "FAHHHH": a breathy "f" (filtered noise) that
+   * opens into a sliding "ahh" vowel (sawtooth through three formant filters).
+   */
   die(): void {
     if (this.muted) return;
     const ctx = this.audio();
@@ -158,7 +224,7 @@ class Sfx {
     try {
       const t0 = ctx.currentTime;
       const out = ctx.createGain();
-      out.gain.value = 1.6;
+      out.gain.value = 0.75;
       out.connect(this.master);
 
       // "F": a short breath of high noise.

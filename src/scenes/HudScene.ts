@@ -6,6 +6,7 @@ import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { radioState } from '@/ai/radio';
 import { TouchControls } from '@/ui/TouchControls';
+import { formatTime } from '@/utils/math';
 
 /**
  * Heads-up display, running as a parallel scene above the game.
@@ -19,6 +20,10 @@ export class HudScene extends Phaser.Scene {
   private livesText!: Phaser.GameObjects.Text;
   private shardText?: Phaser.GameObjects.Text;
   private radioText?: Phaser.GameObjects.Text;
+  private timerText!: Phaser.GameObjects.Text;
+  private chillPill!: Phaser.GameObjects.Text;
+  private chillTint!: Phaser.GameObjects.Rectangle;
+  private elapsedMs = 0;
   private lanternRing!: Phaser.GameObjects.Graphics;
   private lanternReadyAt = 0;
   private lanternCooldown = 1;
@@ -34,6 +39,9 @@ export class HudScene extends Phaser.Scene {
 
   create(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
+    this.lanternReadyAt = 0;
+    this.shardText = undefined;
+    this.elapsedMs = 0;
     const level = getLevel(this.levelId);
 
     this.add
@@ -50,7 +58,7 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud);
 
     this.scoreText = this.add
-      .text(136, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
+      .text(118, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
@@ -96,12 +104,12 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
-    // --- Signal Shards + Thaw Lantern cooldown -----------------------------
+    // --- Signal Shards + Speedrun Timer + Thaw Lantern cooldown ------------
     const shardTotal = (level?.objects ?? []).filter((o) => o.type === 'shard').length;
     if (shardTotal > 0) {
-      this.add.image(262, 27, TEX.shard).setScale(0.8).setDepth(DEPTH.hud);
+      this.add.image(244, 27, TEX.shard).setScale(0.8).setDepth(DEPTH.hud);
       this.shardText = this.add
-        .text(278, 27, `0/${shardTotal}`, {
+        .text(260, 27, `${gameState.levelShards}/${shardTotal}`, {
           fontFamily: GAME.FONT,
           fontSize: '18px',
           color: '#7cffc4',
@@ -109,6 +117,30 @@ export class HudScene extends Phaser.Scene {
         .setOrigin(0, 0.5)
         .setDepth(DEPTH.hud);
     }
+    this.timerText = this.add
+      .text(GAME.WIDTH - 252, 27, '00:00.0', {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: '#dbe7ff',
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(DEPTH.hud);
+    this.chillTint = this.add
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x7fd8ff, 0)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud - 2);
+    this.chillPill = this.add
+      .text(GAME.WIDTH / 2, 64, '❄ CHILLED — pulse E to warm up', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#dff6ff',
+        backgroundColor: '#12304bcc',
+        padding: { x: 10, y: 3 },
+      })
+      .setOrigin(0.5, 0)
+      .setDepth(DEPTH.hud)
+      .setAlpha(0);
     this.add
       .text(GAME.WIDTH - 196, 27, 'E', {
         fontFamily: GAME.MONO,
@@ -143,6 +175,13 @@ export class HudScene extends Phaser.Scene {
         this.lanternCooldown = cooldownMs;
         this.lanternReadyAt = this.time.now + cooldownMs;
       }),
+      bus.on('player:chilled', ({ ms }) => {
+        this.tweens.killTweensOf([this.chillTint, this.chillPill]);
+        this.chillTint.setFillStyle(0x7fd8ff, 0.16);
+        this.chillPill.setAlpha(1);
+        this.tweens.add({ targets: this.chillTint, fillAlpha: 0, duration: ms, ease: 'Sine.easeOut' });
+        this.tweens.add({ targets: this.chillPill, alpha: 0, delay: Math.max(200, ms - 300), duration: 300 });
+      }),
     );
 
     if (level?.hint) {
@@ -168,9 +207,13 @@ export class HudScene extends Phaser.Scene {
     this.radioText?.setText(label).setColor(source === 'ai' ? '#7cffc4' : '#9fb4cc');
   }
 
-  override update(time: number): void {
+  override update(time: number, delta: number): void {
     const left = this.lanternReadyAt - time;
     this.drawLantern(left <= 0 ? 1 : 1 - left / this.lanternCooldown);
+    if (this.scene.isActive(SCENES.GAME)) {
+      this.elapsedMs += Math.min(delta, 100);
+      this.timerText.setText(formatTime(this.elapsedMs));
+    }
   }
 
   /** Cooldown ring for the Thaw Lantern: fills clockwise, glows when ready. */

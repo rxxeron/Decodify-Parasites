@@ -2,9 +2,11 @@ import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
-import { WORLDS, type World } from '@/levels/worlds';
+import { WORLDS, registerLevel, type World } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
+import { generateBonusStage } from '@/ai/generator';
+import { formatTime } from '@/utils/math';
 import type { LevelDef } from '@/types';
 import { chapterFor } from '@/content/chapters';
 import { createBadge } from '@/ui/Badge';
@@ -26,6 +28,8 @@ const SKY_TEXT_STROKE = '#1b2430';
 export class LevelSelectScene extends Phaser.Scene {
   private cards: Card[] = [];
   private selected = 0;
+  private generating = false;
+  private bonusLabel?: Phaser.GameObjects.Text;
 
   constructor() {
     super(SCENES.LEVEL_SELECT);
@@ -34,6 +38,7 @@ export class LevelSelectScene extends Phaser.Scene {
   create(): void {
     // restart() reuses this instance: drop cards from the previous run.
     this.cards = [];
+    this.generating = false;
     const theme = resolveTheme('snow');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -80,10 +85,10 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(
         GAME.WIDTH / 2,
         GAME.HEIGHT - 34,
-        '← →  select        ENTER  play        1-9  quick play        U  unlock all        ESC  back',
+        '← → / A D  select    ENTER  play    1-6  quick play    G  AI bonus stage    U  unlock all    ESC  back',
         {
           fontFamily: GAME.MONO,
-          fontSize: '13px',
+          fontSize: '12px',
           color: '#dbe7ff',
           stroke: SKY_TEXT_STROKE,
           strokeThickness: 4,
@@ -91,6 +96,7 @@ export class LevelSelectScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
+    this.createBonusButton();
     this.select(0);
 
     this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
@@ -105,9 +111,13 @@ export class LevelSelectScene extends Phaser.Scene {
       // Held keys auto-repeat; act once per press.
       if (!e.repeat) this.startSelected();
     });
-    this.input.keyboard?.on('keydown-U', () => {
+    this.input.keyboard?.on('keydown-U', (e: KeyboardEvent) => {
+      if (e.repeat) return;
       save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
       this.scene.restart();
+    });
+    this.input.keyboard?.on('keydown-G', (e: KeyboardEvent) => {
+      if (!e.repeat) void this.launchBonusStage();
     });
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
@@ -151,13 +161,25 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const best = save.bestFor(level.id);
+    const shardTotal = (level.objects ?? []).filter((o) => o.type === 'shard').length;
+    const shardPips =
+      shardTotal > 0 && best
+        ? `  ${'✦'.repeat(Math.min(shardTotal, best.shards ?? 0))}${'✧'.repeat(Math.max(0, shardTotal - (best.shards ?? 0)))}`
+        : '';
+    const timeTag = best?.timeMs ? ` · ${formatTime(best.timeMs)}` : '';
     const stats = this.add
-      .text(0, 20, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#b9c9dd',
-        align: 'center',
-      })
+      .text(
+        0,
+        20,
+        best ? `${best.score} pts${timeTag}${shardPips}` : 'not played yet',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '11px',
+          color: '#b9c9dd',
+          align: 'center',
+          wordWrap: { width: width - 16 },
+        },
+      )
       .setOrigin(0.5);
 
     const badge = this.add
@@ -214,5 +236,38 @@ export class LevelSelectScene extends Phaser.Scene {
 
     gameState.startRun(card.level.id);
     this.scene.start(SCENES.GAME, { levelId: card.level.id });
+  }
+
+  private createBonusButton(): void {
+    const x = GAME.WIDTH - 126;
+    const y = 66;
+    const bg = this.add
+      .rectangle(0, 0, 206, 40, 0x132b29, 0.92)
+      .setOrigin(0.5)
+      .setStrokeStyle(2, 0x7cffc4, 0.85);
+    this.bonusLabel = this.add
+      .text(0, 0, '⚡ AI BONUS STAGE (G)', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: '#7cffc4',
+      })
+      .setOrigin(0.5);
+    const btn = this.add.container(x, y, [bg, this.bonusLabel]).setSize(206, 40);
+    btn.setInteractive({ useHandCursor: true });
+    btn.on('pointerover', () => bg.setFillStyle(0x1b3d3a, 0.98));
+    btn.on('pointerout', () => bg.setFillStyle(0x132b29, 0.92));
+    btn.on('pointerdown', () => void this.launchBonusStage());
+  }
+
+  private async launchBonusStage(): Promise<void> {
+    if (this.generating) return;
+    this.generating = true;
+    this.bonusLabel?.setText('⚡ TUNING SIGNAL…');
+    const { level } = await generateBonusStage();
+    if (!this.scene.isActive()) return;
+    registerLevel(level);
+    gameState.startRun(level.id);
+    this.scene.start(SCENES.GAME, { levelId: level.id });
   }
 }
