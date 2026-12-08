@@ -42,8 +42,8 @@ export class ReunionScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({
       targets: glow,
-      alpha: 0.55,
-      radius: 260,
+      alpha: 0.28,
+      radius: 220,
       duration: 7000,
       ease: 'Sine.easeOut',
     });
