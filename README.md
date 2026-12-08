@@ -41,7 +41,7 @@ On Windows PowerShell use `npm.cmd` if scripts are blocked. On **Level Select pr
 | **2-3 The Tower** | `aurora` | A vertical climb. Each floor is sealed by an **ice hatch**: melt it from below, jump through, and land beside it before it refreezes. |
 
 Each new level hides **3 Signal Shards**. The Result screen shows that level's hidden message, decoded in proportion to the shards you found (`"THE TOWER ▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒"` at 1/3).
-World 1 (1-1, 1-2) is kept as the starter tutorial.
+**World 1 "Valley Outskirts"** (the starter's 1-1 and 1-2 layouts) is restyled for the story: 1-1 *First Frost* uses the `snow` theme, and 1-2 *Thaw Road* uses the new `frostdusk` theme, with Operator Vee replacing the starter's Keeper NPC.
 
 ## Custom mechanics and entities
 
@@ -52,7 +52,8 @@ World 1 (1-1, 1-2) is kept as the starter tutorial.
 | **Frost Wisp** (`enemy.wisp`) | `entities/enemies/FrostWisp.ts` | Floats in a figure-eight through walls. It **cannot be stomped**: touching it **chills** you (half run speed, lower jump) instead of costing a life. The lantern dispels it. |
 | **Icicle** (`hazard.icicle`) | `entities/Icicle.ts` | Shakes when you pass underneath, drops, shatters, then grows back after a few seconds. Getting hit costs a life. |
 | **Signal Shard** (`shard`) | `entities/SignalShard.ts` | A collectible (+250) that decodes one part of the level's `signal` message. |
-| **Winter themes** | `config/theme.ts`, `core/background.ts` | `snow`, `frostcave`, `aurora`: snow-capped and stone ground tiles, drifting snowfall, and aurora bands. |
+| **Courier hero** | `core/textures.ts` (`drawHero`) | The starter robot is redrawn as a hooded courier with a fur-rimmed parka, a trailing green scarf and a glowing Thaw Lantern, across all 8 animation frames. |
+| **Winter themes** | `config/theme.ts`, `core/background.ts` | `snow`, `frostdusk`, `frostcave`, `aurora`: snow-capped and stone ground tiles, drifting snowfall, and aurora bands. |
 | **Synth audio** | `systems/Sfx.ts` | Every sound effect (jump, coin, shard, lantern, melt, shatter, chill, stomp, spring, hurt, win) is synthesized with WebAudio. |
 | **Game feel** | `GameScene`, `Player` | A short freeze-frame on stomps, screen shake on hits, particle bursts, and springs that always launch at full power. |
 
