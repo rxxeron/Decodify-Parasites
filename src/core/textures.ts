@@ -26,6 +26,15 @@ export const TEX = {
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
+  // --- Signal Thaw additions -------------------------------------------
+  tileSnow: 'tile-snow',
+  tileStone: 'tile-stone',
+  tileStoneTop: 'tile-stone-top',
+  tileIce: 'tile-ice',
+  shard: 'signal-shard',
+  wisp: 'frost-wisp',
+  icicle: 'icicle',
+  ring: 'lantern-ring',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -427,6 +436,162 @@ function drawHero(ctx: Ctx): void {
   for (let i = 0; i < HERO_FRAME_COUNT; i++) drawFrame(i);
 }
 
+/* ------------------------------------------------------- Signal Thaw art */
+
+function drawSnowTop(ctx: Ctx): void {
+  drawDirt(ctx);
+  ctx.fillStyle = '#e9f3ff';
+  ctx.fillRect(0, 0, 32, 10);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 32, 4);
+  ctx.fillStyle = '#c4d8f0';
+  ctx.fillRect(0, 9, 32, 2);
+  // drips of snow sliding over the edge
+  ctx.fillStyle = '#e9f3ff';
+  for (let i = 0; i < 4; i++) {
+    const x = 2 + i * 8;
+    ctx.fillRect(x, 10, 4, 2 + (i % 2) * 2);
+  }
+}
+
+function drawStone(ctx: Ctx): void {
+  ctx.fillStyle = '#3a4a66';
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = '#31405a';
+  ctx.fillRect(0, 0, 15, 15);
+  ctx.fillRect(17, 17, 15, 15);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, 31, 31);
+  ctx.beginPath();
+  ctx.moveTo(0, 16.5);
+  ctx.lineTo(32, 16.5);
+  ctx.moveTo(16.5, 0);
+  ctx.lineTo(16.5, 16);
+  ctx.stroke();
+}
+
+function drawStoneTop(ctx: Ctx): void {
+  drawStone(ctx);
+  ctx.fillStyle = '#bfe6ff';
+  ctx.fillRect(0, 0, 32, 5);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 32, 2);
+  ctx.fillStyle = '#bfe6ff';
+  ctx.fillRect(5, 5, 3, 4);
+  ctx.fillRect(20, 5, 2, 6);
+}
+
+function drawIce(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  const grad = ctx.createLinearGradient(0, 0, 32, 32);
+  grad.addColorStop(0, '#d8f6ff');
+  grad.addColorStop(1, '#6cc6f0');
+  ctx.fillStyle = grad;
+  rounded(ctx, 1, 1, 30, 30, 4);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(6, 22);
+  ctx.lineTo(14, 8);
+  ctx.moveTo(17, 26);
+  ctx.lineTo(25, 12);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(30, 90, 140, 0.6)';
+  ctx.lineWidth = 1.5;
+  rounded(ctx, 1.5, 1.5, 29, 29, 4);
+  ctx.stroke();
+}
+
+function drawShard(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 24, 28);
+  ctx.fillStyle = '#7cffc4';
+  ctx.beginPath();
+  ctx.moveTo(12, 1);
+  ctx.lineTo(22, 12);
+  ctx.lineTo(12, 27);
+  ctx.lineTo(2, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#e8fff6';
+  ctx.beginPath();
+  ctx.moveTo(12, 4);
+  ctx.lineTo(17, 12);
+  ctx.lineTo(12, 13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#1d7a5a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(12, 1);
+  ctx.lineTo(22, 12);
+  ctx.lineTo(12, 27);
+  ctx.lineTo(2, 12);
+  ctx.closePath();
+  ctx.stroke();
+}
+
+function drawWisp(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  const glow = ctx.createRadialGradient(16, 14, 2, 16, 14, 15);
+  glow.addColorStop(0, 'rgba(230, 250, 255, 1)');
+  glow.addColorStop(0.55, 'rgba(140, 215, 255, 0.85)');
+  glow.addColorStop(1, 'rgba(140, 215, 255, 0)');
+  ctx.fillStyle = glow;
+  circle(ctx, 16, 14, 15);
+  ctx.fill();
+  // wispy tail
+  ctx.fillStyle = 'rgba(170, 225, 255, 0.7)';
+  ctx.beginPath();
+  ctx.moveTo(9, 18);
+  ctx.quadraticCurveTo(12, 31, 16, 24);
+  ctx.quadraticCurveTo(20, 31, 23, 18);
+  ctx.closePath();
+  ctx.fill();
+  // eyes
+  ctx.fillStyle = '#16314f';
+  ctx.fillRect(11, 11, 3, 5);
+  ctx.fillRect(18, 11, 3, 5);
+}
+
+function drawIcicle(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 16, 32);
+  ctx.fillStyle = '#bfefff';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(16, 0);
+  ctx.lineTo(8, 31);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(3, 0);
+  ctx.lineTo(7, 0);
+  ctx.lineTo(7, 20);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#5aa9d6';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0.5, 0.5);
+  ctx.lineTo(8, 31);
+  ctx.lineTo(15.5, 0.5);
+  ctx.stroke();
+}
+
+function drawRing(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 64);
+  const g = ctx.createRadialGradient(32, 32, 18, 32, 32, 31);
+  g.addColorStop(0, 'rgba(255, 190, 90, 0)');
+  g.addColorStop(0.75, 'rgba(255, 170, 70, 0.55)');
+  g.addColorStop(0.92, 'rgba(255, 236, 180, 0.95)');
+  g.addColorStop(1, 'rgba(255, 170, 70, 0)');
+  ctx.fillStyle = g;
+  circle(ctx, 32, 32, 31);
+  ctx.fill();
+}
+
 /* ------------------------------------------------------------------- entry */
 
 export function createGameTextures(scene: Phaser.Scene): void {
@@ -440,6 +605,14 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
+  makeCanvas(scene, TEX.tileSnow, 32, 32, drawSnowTop);
+  makeCanvas(scene, TEX.tileStone, 32, 32, drawStone);
+  makeCanvas(scene, TEX.tileStoneTop, 32, 32, drawStoneTop);
+  makeCanvas(scene, TEX.tileIce, 32, 32, drawIce);
+  makeCanvas(scene, TEX.shard, 24, 28, drawShard);
+  makeCanvas(scene, TEX.wisp, 32, 32, drawWisp);
+  makeCanvas(scene, TEX.icicle, 16, 32, drawIcicle);
+  makeCanvas(scene, TEX.ring, 64, 64, drawRing);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';

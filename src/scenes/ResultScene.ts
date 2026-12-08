@@ -67,11 +67,33 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.overlay);
 
+    // --- the decoded transmission ------------------------------------------
+    if (complete && level?.signal) {
+      const words = level.signal.split(/\s+/);
+      const found = data.shards ?? 0;
+      const total = Math.max(1, data.shardTotal ?? words.length);
+      // Reveal words proportionally to shards found; unrevealed words stay static.
+      const reveal = Math.round((found / total) * words.length);
+      const decoded = words
+        .map((w, i) => (i < reveal ? w : w.replace(/[A-Za-z0-9]/g, '▒')))
+        .join(' ');
+      this.add
+        .text(GAME.WIDTH / 2, 338, `SIGNAL ${found}/${data.shardTotal ?? 0}   "${decoded}"`, {
+          fontFamily: GAME.MONO,
+          fontSize: '15px',
+          color: '#7cffc4',
+          align: 'center',
+          wordWrap: { width: 820 },
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay);
+    }
+
     if (complete && best) {
       this.add
         .text(
           GAME.WIDTH / 2,
-          316,
+          304,
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,

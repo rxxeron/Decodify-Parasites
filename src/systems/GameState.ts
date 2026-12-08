@@ -13,6 +13,8 @@ class GameState {
   score = 0;
   /** Coins collected in the current level (saved as the level best). */
   levelCoins = 0;
+  /** Signal Shards found in the current level. */
+  levelShards = 0;
   currentLevelId = '';
 
   startRun(levelId: string): void {
@@ -26,6 +28,13 @@ class GameState {
   startLevel(levelId: string): void {
     this.currentLevelId = levelId;
     this.levelCoins = 0;
+    this.levelShards = 0;
+  }
+
+  addShard(total: number): void {
+    this.levelShards += 1;
+    this.addScore(250);
+    bus.emit('shards:changed', { shards: this.levelShards, total });
   }
 
   addCoin(): void {

@@ -16,6 +16,10 @@ export class HudScene extends Phaser.Scene {
   private coinsText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
+  private shardText?: Phaser.GameObjects.Text;
+  private lanternRing!: Phaser.GameObjects.Graphics;
+  private lanternReadyAt = 0;
+  private lanternCooldown = 1;
   private toast!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
@@ -87,6 +91,26 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
+    // --- Signal Shards + Thaw Lantern cooldown -----------------------------
+    const shardTotal = (level?.objects ?? []).filter((o) => o.type === 'shard').length;
+    if (shardTotal > 0) {
+      this.add.image(262, 27, TEX.shard).setScale(0.8).setDepth(DEPTH.hud);
+      this.shardText = this.add
+        .text(278, 27, `0/${shardTotal}`, {
+          fontFamily: GAME.FONT,
+          fontSize: '18px',
+          color: '#7cffc4',
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(DEPTH.hud);
+    }
+    this.add
+      .text(GAME.WIDTH - 196, 27, 'E', { fontFamily: GAME.MONO, fontSize: '13px', color: '#ffd9a0' })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.hud);
+    this.lanternRing = this.add.graphics().setDepth(DEPTH.hud);
+    this.drawLantern(1);
+
     this.refreshStats();
 
     this.unsubscribers.push(
@@ -94,6 +118,16 @@ export class HudScene extends Phaser.Scene {
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('shards:changed', ({ shards, total }) => {
+        this.shardText?.setText(`${shards}/${total}`);
+        if (this.shardText) {
+          this.tweens.add({ targets: this.shardText, scale: 1.5, duration: 120, yoyo: true });
+        }
+      }),
+      bus.on('lantern:used', ({ cooldownMs }) => {
+        this.lanternCooldown = cooldownMs;
+        this.lanternReadyAt = this.time.now + cooldownMs;
+      }),
     );
 
     if (level?.hint) {
@@ -110,6 +144,30 @@ export class HudScene extends Phaser.Scene {
       this.touch?.destroy();
       this.touch = undefined;
     });
+  }
+
+  override update(time: number): void {
+    const left = this.lanternReadyAt - time;
+    this.drawLantern(left <= 0 ? 1 : 1 - left / this.lanternCooldown);
+  }
+
+  /** Cooldown ring for the Thaw Lantern: fills clockwise, glows when ready. */
+  private drawLantern(progress: number): void {
+    const g = this.lanternRing;
+    const x = GAME.WIDTH - 196;
+    const y = 27;
+    g.clear();
+    g.lineStyle(4, 0x000000, 0.35);
+    g.strokeCircle(x, y, 15);
+    const ready = progress >= 1;
+    g.lineStyle(4, ready ? 0xffb347 : 0x8a6a40, 1);
+    g.beginPath();
+    g.arc(x, y, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, progress));
+    g.strokePath();
+    if (ready) {
+      g.fillStyle(0xffb347, 0.25);
+      g.fillCircle(x, y, 12);
+    }
   }
 
   private refreshStats(): void {
