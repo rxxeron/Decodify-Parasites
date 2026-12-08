@@ -26,6 +26,8 @@ export interface AskOptions {
   /** Extra system instructions prepended to the prompt. */
   system?: string;
   temperature?: number;
+  /** Cap on reply length. Short caps keep replies fast and cheap. */
+  maxTokens?: number;
 }
 
 interface ChatMessage {
@@ -74,6 +76,7 @@ export async function ask(prompt: string, options: AskOptions = {}): Promise<str
         model,
         messages,
         temperature: options.temperature ?? 0.7,
+        ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
       }),
       signal: controller.signal,
     });

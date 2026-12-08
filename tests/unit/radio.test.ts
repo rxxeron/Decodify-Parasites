@@ -6,6 +6,8 @@ import {
   getStuckHint,
   radioOffline,
   resetRadio,
+  fallbackShardLine,
+  getShardLine,
   sanitizeLines,
   type OperatorContext,
 } from '@/ai/radio';
@@ -79,5 +81,41 @@ describe('sanitizeLines', () => {
     expect(out).toHaveLength(1);
     expect(out[0].length).toBeLessThanOrEqual(90);
     expect(sanitizeLines(null)).toEqual([]);
+  });
+});
+
+describe('shard lines', () => {
+  it('cached line covers first, middle and last shard', () => {
+    expect(fallbackShardLine(1, 3)).toMatch(/First shard/);
+    expect(fallbackShardLine(2, 3)).toMatch(/2 of 3/);
+    expect(fallbackShardLine(3, 3)).toMatch(/every shard/);
+  });
+
+  it('returns null when the model gives nothing, throws or sends junk', async () => {
+    expect(await getShardLine('L', 1, 3, async () => null)).toBeNull();
+    resetRadio();
+    expect(await getShardLine('L', 1, 3, async () => { throw new Error('down'); })).toBeNull();
+    resetRadio();
+    expect(await getShardLine('L', 1, 3, async () => ['', '  '])).toBeNull();
+  });
+
+  it('passes a small token cap and returns the live line', async () => {
+    const ask = vi.fn(async (_p: string, _o?: { maxTokens?: number }) => ['Nice catch, courier!']);
+    expect(await getShardLine('L', 2, 3, ask)).toBe('Nice catch, courier!');
+    expect(ask.mock.calls[0][1]).toMatchObject({ maxTokens: 60 });
+  });
+
+  it('a slow shard line does not take the radio offline', async () => {
+    vi.useFakeTimers();
+    const pending = getShardLine('L', 1, 3, () => new Promise(() => {}));
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(await pending).toBeNull();
+    vi.useRealTimers();
+    expect(radioOffline()).toBe(false);
+  });
+
+  it('a failed shard call still starts the cooldown', async () => {
+    expect(await getShardLine('L', 1, 3, async () => null)).toBeNull();
+    expect(radioOffline()).toBe(true);
   });
 });

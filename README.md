@@ -64,7 +64,8 @@ New level JSON fields: tile kind `"ice"` in the legend, and an optional `"signal
 Files: `src/ai/radio.ts`, `src/systems/RunStats.ts`, wired up in `GameScene.startRadio()`.
 
 1. **Reactive radio chatter, in every level.** A few seconds into each level, Vee comes through on the radio as an on-screen message; you don't need to find her. In World 2 you can also walk into her character to hear more. When a level starts, Vee's lines are rebuilt from the run so far: deaths on this level, pace, and shard count. The model (any OpenAI-compatible `/v1` endpoint, through `askLines` in `src/ai/client.ts`) rewrites them as short radio chatter in character.
-2. **Adaptive hints.** Deaths are bucketed by position: tile column, or tile row in the vertical Tower. After **3 deaths in the same zone**, Vee radios in a hint for exactly that spot. The model rephrases a hand-written solution, so the hint is always correct.
+2. **Shard reactions.** Picking up a Signal Shard gets a cached radio line within a second. If the model answers within 4 s, Vee follows up with a live line about that pickup; a late reply is dropped, never queued.
+3. **Adaptive hints.** Deaths are bucketed by position: tile column, or tile row in the vertical Tower. After **3 deaths in the same zone**, Vee radios in a hint for exactly that spot. The model rephrases a hand-written solution, so the hint is always correct.
 
 The HUD shows `📻 RADIO LIVE` when the lines came from the model and `📻 RADIO CACHED` when the offline fallback is in use.
 
@@ -72,8 +73,9 @@ The HUD shows `📻 RADIO LIVE` when the lines came from the model and `📻 RAD
 
 - Hand-written, context-aware fallback lines appear **immediately**. The model's reply only replaces them if it arrives and passes validation.
 - Every call has a **15 s deadline** (on top of the client's 25 s timeout) and never blocks the game loop.
+- Replies are capped with `max_tokens` (120 for dialogue, 60 for single lines) and prompts are kept short, so calls stay fast and cheap.
 - Model output is cleaned before use: name prefixes are stripped, lines are kept short, and at most 3 are kept.
-- After a failure, the radio **stops calling the gateway for 60 s**, so a dead server is never hammered.
+- After a failure, the radio **stops calling the gateway for 60 s**, so a dead server is never hammered. A slow shard reply does not trigger this cooldown.
 - With no `.env.local`, no gateway, or a production build, the game is fully playable and shows `RADIO CACHED`. This is covered by `tests/unit/radio.test.ts` (null replies, thrown errors, cooldown, cleaning).
 
 To enable live AI, copy `.env.example` to `.env.local` and point it at your gateway (see `docs/AI.md`). Keys are never committed.
