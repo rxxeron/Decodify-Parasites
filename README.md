@@ -2,7 +2,18 @@
 
 **Team Parasites** · Decode December: Online Preliminary Hackathon
 
-The broadcast tower's signal froze solid overnight, shattering into green **Signal Shards** scattered across a frozen valley. You are a courier with a **Thaw Lantern**: melt ice, outwit frost spirits, dodge falling icicles, and climb the tower to decode the last transmission one word at a time. **Operator Vee** keeps you company over the radio, reacting to how your run is going (AI-powered, with a full offline fallback).
+The night the storm came, the broadcast tower went silent. Its keeper, **Juno**, sent one last message, then the signal froze and shattered into green **Signal Shards** across the valley. His sister, **Operator Vee**, has been listening to static ever since.
+
+You are the courier with a **Thaw Lantern**: melt ice, outwit frost spirits, dodge falling icicles, and climb the tower. Every shard thaws part of Juno's last broadcast. Vee talks you through it over the radio, reacting to how your run is going (AI-powered, with a full offline fallback), and her worry for her brother grows the higher you climb.
+
+## Story: "The Last Broadcast"
+
+- **Intro** (first time you press Play): four typed-out radio cards set up the storm, Juno and Vee. Space/click advances, Esc skips. It plays once per browser.
+- **On the way up:** each level gives Vee a story beat (`STORY_BEATS` in `src/ai/radio.ts`), from "He went quiet the night it froze" in 1-1 to "Whatever he said, I'm ready" at the Tower. The AI prompt carries the same backstory, so live lines stay in the arc.
+- **The broadcast:** the decoded signal on each World 2 Result screen is a piece of Juno's message, revealed word by word by the shards you found.
+- **Ending:** finishing The Tower offers **Hear Juno's broadcast**: the full message plays, the sky clears, and Vee says goodbye.
+
+The whole story is hand-written and works offline; the AI only adds variety.
 
 Built on the Decodify starter (Phaser 3 + TypeScript + Vite). Every sprite and every sound is generated in code: no external assets.
 
@@ -90,7 +101,8 @@ To enable live AI, copy `.env.example` to `.env.local` and point it at your gate
 ## Project map (changes)
 
 ```text
-src/ai/radio.ts                 Operator Vee: prompts, fallbacks, cleaning, deadlines
+src/ai/radio.ts                 Operator Vee: prompts, story beats, fallbacks, cleaning, deadlines
+src/scenes/StoryScene.ts        "The Last Broadcast" intro and ending cards
 src/systems/RunStats.ts         deaths per level and per zone, for hints
 src/systems/Sfx.ts              WebAudio sound effects
 src/entities/IceBlock.ts        meltable ice tile

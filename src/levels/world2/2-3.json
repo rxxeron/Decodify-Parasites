@@ -15,7 +15,7 @@
     "S": "spring"
   },
   "hint": "Climb! Melt each ice hatch above you, then jump through before it refreezes.",
-  "signal": "DECODED HAPPY DECEMBER FROM THE TOWER",
+  "signal": "YOU GOT EVERYONE HOME NOW GO HOME TOO",
   "map": [
     "##############################",
     "###############..............#",
@@ -65,9 +65,9 @@
       "y": 37,
       "name": "Operator Vee",
       "lines": [
-        "The broadcast tower. The signal starts at the top.",
+        "The tower. His last broadcast starts at the top.",
         "Ice hatches seal each floor. Melt, then jump - fast.",
-        "Bring the last words home, courier."
+        "Whatever he said, I want to hear it. Bring him home, courier."
       ]
     },
     {
