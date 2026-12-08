@@ -21,6 +21,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     hillNear: 0x3a3d5c,
     cloud: 0x4b4e73,
     accent: 0x8f7bd8,
+    backdrop: 'cave',
   },
   dusk: {
     sky: 0x3b2b57,
@@ -39,6 +40,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     accent: 0x6fb7ff,
     ground: 'snow',
     snowfall: true,
+    backdrop: 'pines',
   },
   frostcave: {
     sky: 0x14213a,
@@ -48,6 +50,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     accent: 0x7fe0ff,
     ground: 'stone',
     snowfall: true,
+    backdrop: 'cave',
   },
   frostdusk: {
     sky: 0x4a3a6b,
@@ -57,6 +60,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     accent: 0xffb38a,
     ground: 'snow',
     snowfall: true,
+    backdrop: 'dusk-pines',
   },
   aurora: {
     sky: 0x0d1530,
@@ -67,6 +71,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     ground: 'snow',
     snowfall: true,
     aurora: true,
+    backdrop: 'tower',
   },
 };
 
