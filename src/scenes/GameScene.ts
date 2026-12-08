@@ -361,16 +361,19 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < 2; i++) {
       this.time.delayedCall(RADIO_FIRST_MS + i * RADIO_GAP_MS, () => {
         if (this.finished || this.dying) return;
-        const line = live?.[i] ?? cached[i];
-        if (line) this.announceHint(line, live ? 'ai' : 'offline');
+        // Label each line by where *that line* came from.
+        const liveLine = live?.[i];
+        const line = liveLine ?? cached[i];
+        if (line) this.announceHint(line, liveLine ? 'ai' : 'offline');
       });
     }
 
     void getOperatorLines(ctx).then(({ lines, source }) => {
+      // The level was left or restarted while the model was thinking: this
+      // reply belongs to an old run, so it must not touch the HUD status either.
+      if (gen !== this.radioGen || !this.scene.isActive()) return;
       radioState.source = source;
       bus.emit('radio:status', { source });
-      // The level was left or restarted while the model was thinking.
-      if (gen !== this.radioGen || !this.scene.isActive()) return;
       if (source !== 'ai') return;
       live = lines;
       if (operator?.active) operator.setLines(compose(lines));
